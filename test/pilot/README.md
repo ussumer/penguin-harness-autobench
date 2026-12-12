@@ -1,35 +1,39 @@
-# ADR v5 pilot
+# Reproducing the ADR v5 pilot
 
-Seed **20261212**. These are component tests. A complete production round needs all enabled probes on one version and one population. The Docker checks exercised A on three suites, the historical replay exercised B on Terminal-Bench 2.0, and a small program search exercised C. This pilot does not estimate held-out FAR or FRR.
-
-## Docker audit and learnability control
-
-Run from the repository root with Node and Docker. The [HumanEval](https://github.com/openai/human-eval/tree/b9453e8f1865df0a0057a1383767caa400acfbcf) and [BIG-Bench Hard](https://github.com/suzgunmirac/BIG-Bench-Hard/tree/9ee07bd481feebf959a6b59d61ea57bdcf30964d) snapshots stay under the ignored pilot directory.
+Start with the [design and results](../../docs/adr-v5.md). The public alignment check needs Node 24, Python 3.11+ with pip and pyarrow, Git, curl and Docker for Linux amd64 containers. Run from the repository root. The first run downloads the published data, Python wheels and container image. Local evidence stays under the ignored `.autobench/` directory.
 
 ```sh
-git clone https://github.com/openai/human-eval.git .autobench/pilot/human-eval
-git -C .autobench/pilot/human-eval checkout --detach b9453e8f1865df0a0057a1383767caa400acfbcf
-git clone https://github.com/suzgunmirac/BIG-Bench-Hard.git .autobench/pilot/bbh
-git -C .autobench/pilot/bbh checkout --detach 9ee07bd481feebf959a6b59d61ea57bdcf30964d
-npm run test:pilot
+npm test
+npm run test:alignment
 ```
 
-[run.mjs](run.mjs) drives the sampling requests. [audit.py](audit.py) runs inside a networkless read-only Python container. Every selected item gets one blank and three reference runs. HumanEval uses the original Python tests. BBH uses exact trimmed targets and independent sorting and stack-based solvers. The semantic field is neutral in these mechanical checks. The per-suite journal ends at `needs_models`, so A below is provisional.
+The default run tests GraphWalks and the public AutomationBench pool with simulated API tools. No provider account is required. [The measurement process](alignment/measure.mjs) writes predictions before [the comparison](alignment/run.mjs) opens the public reviews. Inspect `.autobench/alignment/{GraphWalks,AutomationBench}.json` for samples, trials and intervals, `comparison.json` for all overlapping IDs and `timing.json` for wall time. The command fails on benchmark disagreements. Item disagreements are reported separately. The optional `-- --zapier` variant replaces those files and uses the direct simulated tools.
 
-| Pool | Sample | Executable failures | Probe A loss interval | Decision |
-| --- | ---: | ---: | --- | --- |
-| HumanEval, 164 | 30 | 3 | 1.62–29.00% | D, expand |
-| HumanEval, 164 | 60 cumulative | 3 | 0.80–15.34% | A |
-| BBH Word Sorting, 250 | 30 | 0 | 0–13.59% | A |
-| BBH Dyck Languages, 250 | 30 | 0 | 0–13.59% | A |
+The [workflow contrasts](alignment/cases.py) were authored after reading the sampled tasks. They run against the pinned upstream rubric in two independent networkless containers. Unsupported tasks stay in the denominator as unresolved. A new seed requires new review work. Changing the seed without writing more cases does not measure generalization.
 
-Three targeted sensitivity cases were checked against [HumanEval+](https://huggingface.co/datasets/evalplus/humanevalplus/tree/d32357cf319e50e9c8d8dab5ea876c72b0fd321b). Each incorrect implementation passed the original tests twice. The candidate for #29 accepted an interior substring as a prefix. The canonical solution for #97 returned 4 for (−6, −9) where the required digit product is 54. The candidate for #163 excluded an even upper endpoint. Only those three IDs received targeted additional cases. The observed interval describes this limited detection procedure. It cannot establish the prevalence of all semantic defects.
+## Historical comparisons
 
-For C, an optimizer chose the number of leading characters used to sort words. A separate training container saw 200 training items and selected width 5. Another container measured the change on 50 withheld items (16/50 to 50/50, paired change +0.68, bootstrap 95% interval [0.54, 0.80]). The independent Dyck control used the same stack algorithm before and after, giving zero change at epsilon 0. This deterministic search is a positive control for the learnability calculation.
+The larger study also needs the local v5 presentation. It is excluded from the repository. Preparation takes several minutes, runs third-party benchmark code in isolated containers and downloads several hundred MB of data.
 
-Check `.autobench/pilot/pilot-report.json`, the individual journals, and `prefix-search.json` for the recorded results.
+```sh
+npm run test:prepare
+npm run test:negative -- path/to/autobench_adr_slides_v5.html
+npm run test:regression -- path/to/autobench_adr_slides_v5.html
+```
 
-## Four-model replay
+The negative control strips notes, reverses the key and flips three labels. Predictions must stay unchanged and all three additional differences must be detected. Strict regression currently exits **1** for Spider 2.0-Snow and the HumanEval model replay. See `.autobench/regression/comparison.md` and `comparison.json`. A missing measurement file is an execution error. Rows without a usable source have null predictions and a separate D policy fallback.
+
+[plateau.py](plateau.py) regenerates the numeric leaderboard fixture. [ble.mjs](ble.mjs) verifies the normalized public annotations and replays sampling. The Epoch and specialist-study JSON files contain manual source transcriptions. Review-only verdicts and selected clean subsets are excluded from independent validation claims.
+
+## Additional controls
+
+The HumanEval sample has three targeted counterexamples and 57 unresolved items. Running the canonical solution against its own tests cannot clear the latter. The resulting validity interval is [0.008, 1] and the decision is D. [humaneval.mjs](humaneval.mjs) cross-checks both versions separately. [extra-b.mjs](extra-b.mjs) grades historical EvalPlus generations and [aime.mjs](aime.mjs) replays MathArena scores. These are archived runs.
+
+The BBH control selects a sorting prefix width on 200 training cases. On 50 withheld cases the score moves from 16 to 50 correct, with unchanged Dyck-language anchor performance. This exercises the learning statistic only.
+
+## Separate Terminal-Bench replay
+
+The following optional 89-task version differs from the 82-task paper snapshot. It is excluded from the regression denominator.
 
 [terminal-bench.mjs](terminal-bench.mjs) reads only published result records from the [pinned Terminal-Bench 2.0 leaderboard](https://huggingface.co/datasets/harborframework/terminal-bench-2-leaderboard/tree/572b2614be2c0cb2527e14f5b1e4026f1072e6c1/submissions/terminal-bench/2.0). A cold run fetches individual Git objects on demand.
 

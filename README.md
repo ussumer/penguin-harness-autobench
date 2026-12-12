@@ -134,4 +134,4 @@ A partial journal yields a request for the next observations. Supply the measure
 
 Run the unit and integrity suites with `npm test`. To regenerate `ifaces.json` after editing the plugin card, use Node.js 24 or later, install the development dependencies and run `npm run build`.
 
-The [benchmark pilot](test/pilot/README.md) records Docker checks on HumanEval and BIG-Bench Hard, a four-family Terminal-Bench 2.0 replay and an isolated learning control. It includes pinned sources and reproduction commands.
+The [ADR v5 design and pilot report](docs/adr-v5.md) follows a scoring error from one invoice to a benchmark decision. Run `npm run test:alignment` to compare sampled GraphWalks and AutomationBench decisions with Epoch and BLE. See the [reproduction guide](test/pilot/README.md) for requirements, item disagreements and the two unresolved historical comparisons.

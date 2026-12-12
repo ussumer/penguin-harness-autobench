@@ -1,0 +1,22 @@
+[
+  {"name":"Agents' Last Exam","slug":"agents-last-exam","design":"sample","r":22,"m":50,"N":122,"scope":"v1.1 public tasks, category-stratified audit"},
+  {"name":"BFCL v4","slug":"berkeley-function-calling-leaderboard","design":"sample","r":24,"m":50,"N":5088,"scope":"Epoch sample stratified by score weight, distinct from the Bhat trajectory study"},
+  {"name":"CMT-Bench v1.0","slug":"cmt-benchmark","design":"census","r":30,"m":50,"N":50,"scope":"Ansari et al. review of v1.0.0"},
+  {"name":"CritPt v1","slug":"critpt","design":"partial","r":21,"m":56,"N":71,"scope":"Confirmed errors only, 15 challenges unreviewed"},
+  {"name":"GPQA Diamond","slug":"gpqa-diamond","design":"score_cap","r":16,"m":198,"N":198,"rate":0.025,"scope":"Estimated impact on attainable score, distinct from the raw share of flawed questions"},
+  {"name":"HealthBench Pro","slug":"healthbench-professional","design":"sample","r":25,"m":50,"N":525,"scope":"Task-level defects in the source-stratified audit"},
+  {"name":"HLE (原版)","slug":"hle","design":"sample","r":22,"m":48,"N":2500,"scope":"Original HLE, six items in each of eight subjects"},
+  {"name":"SimpleQA Verified","slug":"simple-qa-verified","design":"sample","r":5,"m":50,"N":1000,"scope":"Random, topic-stratified inspection"},
+  {"name":"ARC-AGI-3","slug":"arc-agi-3","design":"review","review":"Flawed"},
+  {"name":"ExploitBench v0.1","slug":"exploitbench","design":"review","review":"Verified"},
+  {"name":"Lech Mazur Writing","slug":"lech-mazur-writing","design":"review","review":"Flawed"},
+  {"name":"MazeBench v1.1","slug":"mazebench","design":"review","review":"Verified"},
+  {"name":"OSWorld 2.1","slug":"osworld-2-1","design":"review","review":"Flawed"},
+  {"name":"PostTrainBench v1.1","slug":"post-train-bench","design":"review","review":"Verified"},
+  {"name":"SWE-Bench Pro (原版)","slug":"swe-bench-pro","design":"review","review":"Flawed"},
+  {"name":"SWE-bench Verified","slug":"swe-bench-verified","design":"review","review":"Flawed"},
+  {"name":"TextQuests","slug":"textquests","design":"review","review":"Flawed"},
+  {"name":"Vending-Bench 2","slug":"vending-bench-2","design":"review","review":"Flawed"},
+  {"name":"WeirdML v2","slug":"weirdml","design":"review","review":"Verified"},
+  {"name":"FrontierMath v1","design":"reported_rate","rate":0.42,"source":"https://epoch.ai/data/benchmark-reviews-documentation/included-benchmarks","scope":"Epoch note 1, rounded error fraction"}
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "BIRD Mini-Dev",
+    "kind": "annotation", "design": "census",
+    "r": 263, "m": 498, "N": 498, "rate": null,
+    "scope": "First Mini-Dev release, 498 unique examples after removing two duplicates. Any E1–E4 annotation error counts once. The audit used the BIRD Dev databases.",
+    "source": "https://www.vldb.org/pvldb/vol19/p931-jin.pdf#page=5",
+    "locator": "Jin et al., PVLDB 19, §§4.1–4.3 and Table 1"
+  },
+  {
+    "name": "Spider 2.0-Snow",
+    "kind": "annotation", "design": "public_subset",
+    "r": 76, "m": 121, "N": 547, "rate": null,
+    "scope": "All 121 examples with public gold SQL as of 2025-08-20, selected by availability from 547 tasks. No random sampling claim. Any E1–E4 annotation error counts once.",
+    "source": "https://www.vldb.org/pvldb/vol19/p931-jin.pdf#page=5",
+    "locator": "Jin et al., PVLDB 19, footnote 2, §§4.1–4.3 and Table 1"
+  },
+  {
+    "name": "LiveMCPBench",
+    "kind": "trajectory", "design": "model_slice",
+    "r": 29, "m": 95, "N": null, "rate": null,
+    "scope": "MiniMax-M2.7, expert disagreement with official verdicts on the 95-task configuration. The 23 reruns measure score variability and add no independent audit cases.",
+    "source": "https://arxiv.org/html/2607.02577v1#S4.T3",
+    "locator": "Bhat et al., §4.1, Table 3, Table 4 and §4.4"
+  },
+  {
+    "name": "MCP-Atlas",
+    "kind": "trajectory", "design": "model_slice",
+    "r": 12, "m": 89, "N": null, "rate": null,
+    "scope": "MiniMax-M2.7, expert disagreement with official claim-coverage verdicts on 89 audited trajectories. No random sampling claim.",
+    "source": "https://arxiv.org/html/2607.02577v1#S4.T3",
+    "locator": "Bhat et al., §4.1 and Table 3"
+  },
+  {
+    "name": "τ²-Bench Retail",
+    "kind": "trajectory", "design": "model_slice",
+    "r": 11, "m": 112, "N": null, "rate": null,
+    "scope": "Kimi-K2.6, 8 false negatives and 3 false positives on 112 audited Retail trajectories. No random sampling claim.",
+    "source": "https://arxiv.org/html/2607.02577v1#S4.T3",
+    "locator": "Bhat et al., §4.1, Table 3 and Table 4"
+  },
+  {
+    "name": "BFCL v4",
+    "kind": "trajectory", "design": "model_slice",
+    "r": 40, "m": 200, "N": null, "rate": null,
+    "scope": "MiniMax-M2.7, expert disagreement with official verdicts on 200 audited trajectories. The separate 50-task failure analysis is a subset. No random sampling claim.",
+    "source": "https://arxiv.org/html/2607.02577v1#S4.T3",
+    "locator": "Bhat et al., §4.1, Table 3 and §4.3"
+  },
+  {
+    "name": "AI2D-Test",
+    "kind": "blind_image", "design": "reported_rate",
+    "r": null, "m": null, "N": null, "rate": 0.462,
+    "scope": "AI2D-Test, visual dependency only. Fraction answered correctly without images by at least six of eight LLMs, rounded to 0.1 percentage point.",
+    "source": "https://papers.neurips.cc/paper_files/paper/2024/file/2f8ee6a3d766b426d2618e555b5aeb39-Paper-Conference.pdf#page=5",
+    "locator": "MMStar, NeurIPS 2024, §3, Table 1 and Figure 2"
+  },
+  {
+    "name": "ScienceQA-Test",
+    "kind": "blind_image", "design": "reported_rate",
+    "r": null, "m": null, "N": null, "rate": 0.572,
+    "scope": "ScienceQA-Test, visual dependency only. Fraction answered correctly without images by at least six of eight LLMs, rounded to 0.1 percentage point.",
+    "source": "https://papers.neurips.cc/paper_files/paper/2024/file/2f8ee6a3d766b426d2618e555b5aeb39-Paper-Conference.pdf#page=5",
+    "locator": "MMStar, NeurIPS 2024, §3, Table 1 and Figure 2"
+  },
+  {
+    "name": "SEED-Bench (Img)",
+    "kind": "blind_image", "design": "reported_rate",
+    "r": null, "m": null, "N": null, "rate": 0.124,
+    "scope": "SEED-Image, visual dependency only. Fraction answered correctly without images by at least six of eight LLMs, rounded to 0.1 percentage point.",
+    "source": "https://papers.neurips.cc/paper_files/paper/2024/file/2f8ee6a3d766b426d2618e555b5aeb39-Paper-Conference.pdf#page=5",
+    "locator": "MMStar, NeurIPS 2024, §3, Table 1 and Figure 2"
+  }
+]

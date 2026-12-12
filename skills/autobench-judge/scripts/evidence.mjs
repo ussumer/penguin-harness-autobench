@@ -26,11 +26,23 @@ export function systemic(proof) {
 export function itemVerdict(review) {
   const { blank, reference, semantic, trace, counterexample } = review;
   identifier(trace);
-  check(semantic === "clear" || semantic === "doubtful", "Missing semantic review");
+  check(["clear", "doubtful", "unreviewed"].includes(semantic), "Missing semantic review");
+  // A contract-only audit has no complete oracle. A directly observed
+  // false acceptance still supplies a lower bound. It can never clear a task.
+  if (review.basis === "contract_only") {
+    check(semantic === "unreviewed" && reference == null, "A partial audit cannot certify an oracle");
+    if (score(blank) > 0) return "R";
+    if (!confirmed(counterexample)) return "D";
+    const controls = counterexample.controls;
+    return counterexample.expected === 0 && Array.isArray(controls) &&
+      controls.length === counterexample.observed.length &&
+      Array.from(controls, score).every(value => value === 1) &&
+      counterexample.observed.every(value => value === 1) ? "R" : "D";
+  }
   check(Array.isArray(reference) && reference.length === 3, "Expected three reference trials");
   const trials = Array.from(reference, score);
   if (score(blank) > 0 || trials.some(value => value !== 1) || confirmed(counterexample)) return "R";
-  return semantic === "doubtful" || counterexample ? "D" : "A";
+  return semantic !== "clear" || review.basis === "supplied_reference" || counterexample ? "D" : "A";
 }
 
 export function audit(ids, reviews, N, alpha, findings) {
@@ -40,10 +52,36 @@ export function audit(ids, reviews, N, alpha, findings) {
     if (original === "A" && findings?.doubtful.has(id)) return "D";
     return original;
   });
-  const r = verdicts.filter(v => v === "R").length;
-  const d = verdicts.filter(v => v === "D").length;
-  const interval = lossInterval({ r, d, m: ids.length, N, alpha });
-  return { m: ids.length, r, d, interval, decision: validity(interval) };
+  const unreviewed = ids.filter((id, i) => verdicts[i] === "D" &&
+    (reviews[id].semantic === "unreviewed" || reviews[id].basis === "supplied_reference")).length;
+  return { ...assessLabels(verdicts, N, alpha), unreviewed };
+}
+
+// External adjudications can replay the sampling rule without pretending
+// that a published label is an executable counterexample from this Judge.
+export function assessLabels(labels, N, alpha = 0.025) {
+  check(Array.isArray(labels) && Array.from(labels).every(label => ["A", "D", "R"].includes(label)),
+    "Expected A/D/R item labels");
+  const m = labels.length;
+  const r = labels.filter(label => label === "R").length;
+  const d = labels.filter(label => label === "D").length;
+  const interval = lossInterval({ r, d, m, N, alpha });
+  return { m, r, d, interval, decision: validity(interval) };
+}
+
+// Live evidence collection and replay of independent item annotations use the
+// same permutation, alpha spending, census cap and stopping rule.
+export function auditPlan(ids, seed, design = "adaptive") {
+  check(design === "adaptive" || design === "fixed100", "Unknown sampling design");
+  const fixed = design === "fixed100";
+  const order = shuffled(ids, [seed, "audit"]);
+  const alpha = fixed ? 0.05 : 0.025;
+  const samples = (fixed ? [100] : [30, 60]).map(limit => order.slice(0, limit));
+  return { alpha, samples };
+}
+
+export function needsSecondLook(stage, N) {
+  return stage.m < N && stage.decision === "D";
 }
 
 export function splitForStress(ids, seed) {

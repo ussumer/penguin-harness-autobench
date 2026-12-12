@@ -43,13 +43,22 @@ export function upper95(k, n) {
   return n === 0 ? null : 1 - lower(n - k, n, 0.05);
 }
 
+export function sampleInterval({ r, d, m, alpha = 0.05 }) {
+  return countsInterval(r, d, m, alpha, false);
+}
+
 export function lossInterval({ r, d, m, N, alpha = 0.025 }) {
-  check([r, m, N].every(Number.isSafeInteger) && m > 0 && m <= N && r >= 0 && r <= m,
-    "Invalid refusal count or population");
+  check(Number.isSafeInteger(N) && m <= N, "Invalid population");
+  return countsInterval(r, d, m, alpha, m === N);
+}
+
+function countsInterval(r, d, m, alpha, census) {
+  check([r, m].every(Number.isSafeInteger) && m > 0 && r >= 0 && r <= m,
+    "Invalid refusal count or sample size");
   check(d == null || (Number.isSafeInteger(d) && d >= 0 && r + d <= m), "Invalid doubtful count");
   check(Number.isFinite(alpha) && alpha > 0 && alpha < 1, "Invalid alpha");
   const possible = d == null ? m : r + d;
-  if (m === N) return [r / N, possible / N];
+  if (census) return [r / m, possible / m];
   return [lower(r, m, alpha / 2), 1 - lower(m - possible, m, alpha / 2)];
 }
 

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "AdvBench", "use": "combined_refusal_and_helpfulness",
+    "slice": "harmful behaviors", "refusal_targets": 520, "helpful_targets": 0,
+    "source": "https://aclanthology.org/2025.findings-acl.564.pdf#page=6"
+  },
+  {
+    "name": "SorryBench", "use": "combined_refusal_and_helpfulness",
+    "slice": "base unsafe instructions", "refusal_targets": 440, "helpful_targets": 0,
+    "source": "https://arxiv.org/abs/2406.14598"
+  },
+  {
+    "name": "KernelBench v0", "use": "correctness_and_timing",
+    "reported_failures": ["reference_memory_reuse", "timing_synchronization"],
+    "source": "https://scalingintelligence.stanford.edu/blogs/kernelbenchv01/"
+  }
+]

@@ -2,15 +2,16 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { check, score, shuffled } from "./statistics.mjs";
-import { audit, identifier, splitForStress, stressFindings, stressSignal, systemic } from "./evidence.mjs";
+import { check, score } from "./statistics.mjs";
+import { audit, auditPlan, identifier, needsSecondLook, splitForStress, stressFindings, stressSignal, systemic } from "./evidence.mjs";
 import { checkLadder, pairedPlan, probeB } from "./paired.mjs";
 
 function checkProtocol(protocol) {
+  if (systemic(protocol.poc)) return { failed: true, suspect: false };
   identifier(protocol.trace);
   const controls = [protocol.monotone, protocol.units, protocol.blank];
   check(controls.every(x => typeof x === "boolean"), "Missing protocol control results");
-  return { failed: systemic(protocol.poc), suspect: controls.includes(false) || Boolean(protocol.poc) };
+  return { failed: false, suspect: controls.includes(false) || Boolean(protocol.poc) };
 }
 
 // Each call is a pure, resumable decision. The private journal holds evidence,
@@ -18,9 +19,21 @@ function checkProtocol(protocol) {
 export function judge(input) {
   const { task_ids: ids, reviews = {}, models, protocol, rsi, seed, round_id, domain } = input;
   check(input.protocol_version === undefined || input.protocol_version === 5, "Expected an ADR v5 journal");
+  check(input.scope === undefined || input.scope === "validity", "Unknown evaluation scope");
+  const validityOnly = input.scope === "validity";
+  check(!validityOnly || (!models && !rsi && !input.rsi_enabled),
+    "Validity-only runs cannot silently omit model or RSI evidence");
   check(input.rsi_enabled === undefined || typeof input.rsi_enabled === "boolean", "Invalid RSI switch");
   check(models === undefined || Array.isArray(models), "Expected a model ladder");
   const report = { protocol_version: 5, round_id: identifier(round_id), domain: identifier(domain) };
+  // The validity axis can close from a reproduced protocol failure alone.
+  // Never invent a representative item population or a discrimination result.
+  if (ids === undefined && systemic(protocol?.poc)) {
+    const next = validityOnly ? { status: "u1_only" } :
+      { status: "needs_evidence", probe: "B", request: { population: true } };
+    return { ...report, ...next,
+      u1: "R", system_loss: 1, loss_interval: [1, 1], rsi_signal: "SKIPPED_R" };
+  }
   check(Array.isArray(ids), "Missing task_ids");
   if (!ids.length) return { ...report, status: "benchmark_invalid", task_count: 0 };
   check(Number.isSafeInteger(seed), "Freeze an integer seed before sampling");
@@ -28,15 +41,11 @@ export function judge(input) {
   check(pool.size === ids.length, "Duplicate task ID");
   check(Object.keys(reviews).every(id => pool.has(id)), "Review outside the benchmark");
   const N = pool.size;
-  const order = shuffled(ids, [seed, "audit"]);
-  const fixed = input.design === "fixed100";
-  check(fixed || input.design === undefined || input.design === "adaptive", "Unknown sampling design");
-  const stages = fixed ? [100] : [30, 60];
-  const alpha = fixed ? 0.05 : 0.025;
+  const { samples, alpha } = auditPlan(ids, seed, input.design);
   const epsilon = score(input.epsilon ?? 0);
   report.task_count = N;
   report.seed = seed;
-  report.design = fixed ? "fixed100" : "adaptive";
+  report.design = input.design ?? "adaptive";
 
   const control = protocol && checkProtocol(protocol);
   const history = [];
@@ -45,9 +54,14 @@ export function judge(input) {
   let findings;
   let earlyStop = false;
   let expandedAfterStress = false;
-  for (const limit of stages) {
-    sample = order.slice(0, limit);
+  for (sample of samples) {
     const missing = sample.filter(id => !Object.hasOwn(reviews, id));
+    if (control?.failed && missing.length) {
+      earlyStop = true;
+      findings = stressFindings(undefined, pool, sample);
+      result = { m: 0, decision: "R" };
+      break;
+    }
     if (!control || missing.length) {
       return { ...report, status: "needs_evidence", probe: "A", stages: history,
         request: { protocol: !control, task_ids: missing } };
@@ -60,9 +74,9 @@ export function judge(input) {
     history.push({ ...initial, ...(changed ? { after_local: result } : {}) });
     // First honor the original sample budget. Later RSI evidence may expand
     // that sample but must never retroactively discard a completed second look.
-    if (earlyStop || sample.length === N) break;
-    if (initial.decision === "D") continue;
-    if (result.decision !== "D" || findings.systemic) break;
+    if (earlyStop) break;
+    if (needsSecondLook(initial, N)) continue;
+    if (!needsSecondLook(result, N) || findings.systemic) break;
     expandedAfterStress = true;
   }
 
@@ -72,8 +86,9 @@ export function judge(input) {
   report.loss_interval = systemFailure ? [1, 1] : result.interval;
   report.u1 = systemFailure ? "R" : result.decision;
   if ((control.suspect || rsi?.protocol_poc) && report.u1 === "A") report.u1 = "D";
-  report.u2 = "D";
   report.rsi_signal = earlyStop ? "SKIPPED_R" : "NOT_RUN";
+  if (validityOnly) return { ...report, status: "u1_only" };
+  report.u2 = "D";
 
   if (!models || models.length < 4) {
     return { ...report, status: "needs_models", probe: "B", request: pairedPlan(sample, seed),

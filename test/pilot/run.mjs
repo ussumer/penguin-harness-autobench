@@ -48,18 +48,17 @@ for (const name of ["human_eval", "word_sorting", "dyck_languages"]) {
   while (report.probe === "A") {
     const selected = Object.fromEntries(report.request.task_ids.map(id => [id, tasks[id]]));
     const results = container({ name, tasks: selected });
-    // This pilot measures executable controls only. No general semantic
-    // certification or model ladder is inferred from an oracle baseline.
+    // For exact BBH tasks a separate algorithm derives the answer from the
+    // prompt. Re-running a supplied HumanEval solution cannot clear semantics.
     for (const [id, observation] of Object.entries(results)) {
-      input.reviews[id] = { ...observation, trace: name + "/" + id, semantic: "clear" };
+      const semantic = observation.basis === "independent_solver" ? "clear" : "unreviewed";
+      input.reviews[id] = { ...observation, trace: name + "/" + id, semantic };
     }
     input.protocol = controls(name, input.reviews);
     report = judge(input);
   }
   assert.equal(report.status, "needs_models");
-  assert.equal(report.u1, "A");
-  assert.equal(report.probe_a.r, name === "human_eval" ? 3 : 0);
-  assert.equal(report.probe_a.m, name === "human_eval" ? 60 : 30);
+  assert.equal(report.probe_a.m, Object.keys(input.reviews).length);
   writeFileSync(path.join(dir, name + ".json"), JSON.stringify(input, null, 2));
   reports[name] = { ...report, additional_cases: Object.keys(input.reviews).filter(id => input.reviews[id].counterexample) };
   console.log(name, report.status, report.u1, report.probe_a);

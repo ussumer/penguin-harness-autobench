@@ -119,7 +119,8 @@ test("confirmed failures stop RSI early while keeping u2 independent", async () 
     ...hooks, checkProtocol: () => ({ ...protocol, poc: { ...proof, scope: "protocol" } }),
   });
   assert.deepEqual(global.loss_interval, [1, 1]);
-  assert.equal(global.probe_a.r, 0);
+  assert.equal(global.probe_a.m, 0);
+  assert.equal(global.u1, "R");
   const suspect = await runRound(journal(), { ...hooks, checkProtocol: () => ({ ...protocol, units: false }) });
   assert.equal(suspect.u1, "D");
   assert.equal(suspect.system_loss, 0);

@@ -36,6 +36,10 @@ A `needs_evidence` result contains `probe` and `request`. Execute the requested 
 
 ## A · validity
 
+For a standalone validity audit set `scope: "validity"` and omit models and RSI. The CLI returns `u1_only` when Probe A closes. This cannot replace an `ok` production round. The programmatic entry point `runValidity(journal, harness)` requests new IDs via `harness.audit(ids, {protocol})` and expects a review map under `reviews` plus protocol controls on the first batch.
+
+For partial checks without an oracle, record `basis: "contract_only"`, `semantic: "unreviewed"`, trace and blank score. Omit reference runs. For an incorrect candidate scoring full credit, include a sandbox counterexample with expected zero and matched `controls` and `observed` arrays. Both variants must receive full credit on at least two runs. An unresolved partial check cannot certify an item as clean.
+
 Run the actual aggregator on monotonicity and unit controls, check empty-answer behavior, and retain the trace. Review every requested ID against its instruction, environment and verifier. Record the blank score, three reference runs, independent semantic assessment and trace. Example journal fields follow.
 
 ```json
@@ -48,7 +52,7 @@ Run the actual aggregator on monotonicity and unit controls, check empty-answer 
 }
 ```
 
-A scored blank or a failing/unstable reference is R. For other controls, such as a constant answer receiving full credit, attach a `counterexample` to the review. Reproduce the same contract mismatch with at least two independent, identical sandbox observations. A textual concern or an unconfirmed counterexample counts as D. Aggregate each ID once, with R taking precedence.
+A scored blank or a failing/unstable reference is R. For other controls, such as a constant answer receiving full credit, attach a `counterexample` to the review. Reproduce the same contract mismatch with at least two independent, identical sandbox observations. A textual concern or an unconfirmed counterexample counts as D. Use `semantic: "unreviewed"` when only the supplied solution and grader have been checked. Such items count toward the upper bound until independently cleared. Aggregate each ID once, with R taking precedence.
 
 ```json
 {"sandbox":true,"trace":"case/replay.json","expected":0,"observed":[1,1]}

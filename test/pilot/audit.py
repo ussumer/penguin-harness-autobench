@@ -68,17 +68,19 @@ def answer(name, problem, width=None):
 def audit(name, task):
     if name == "human_eval":
         # A blank function body returns None. Independent namespaces for each trial.
+        basis = "supplied_reference"
         blank = human_eval(task, task["prompt"] + "\n    pass\n")
         reference = [human_eval(task, task["prompt"] + task["canonical_solution"]) for _ in range(3)]
         if reference == [1, 1, 1]:
             proof = counterexample(task)
             if proof:
-                return {"blank": blank, "reference": reference, "counterexample": proof}
+                return {"blank": blank, "reference": reference, "counterexample": proof, "basis": basis}
     else:
+        basis = "independent_solver"
         target = task["target"].strip()
         blank = int(target == "")
         reference = [int(answer(name, task["input"]) == target) for _ in range(3)]
-    return {"blank": blank, "reference": reference}
+    return {"blank": blank, "reference": reference, "basis": basis}
 
 
 def correct(name, task, width):

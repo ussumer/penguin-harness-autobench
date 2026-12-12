@@ -30,9 +30,13 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/plugin.test.mjs test/adr.test.mjs test/statistics.test.mjs",
+    "test": "node --test test/plugin.test.mjs test/adr.test.mjs test/statistics.test.mjs test/regression.test.mjs",
     "judge": "node skills/autobench-judge/scripts/judge.mjs",
     "test:pilot": "node test/pilot/run.mjs",
+    "test:prepare": "node test/pilot/prepare.mjs",
+    "test:negative": "node test/pilot/negative.mjs",
+    "test:alignment": "node test/pilot/alignment/run.mjs",
+    "test:regression": "node test/pilot/regression.mjs",
     "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
   },
   "devDependencies": {
