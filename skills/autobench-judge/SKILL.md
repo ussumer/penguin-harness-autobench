@@ -1,12 +1,38 @@
 ---
 name: autobench-judge
-description: Pure text-rule Judge skill governed by an immutable Judging Charter (50/50 Empirical Execution & Multi-Agent Review with independent weighted scoring, extensible slots capped at 30%, and large-dataset sampling) and instantiated per domain via Auto Research + Judge KB into a frozen Domain Protocol.
-version: 2026.12.09.1
+description: Evaluate Harbor benchmarks with ADR v5 using sandbox audits, paired trials across four model families and controlled RSI stress tests. Resume frozen v2 evaluations with the original charter.
+version: 2026.12.12.1
 ---
 
 # AutoBench Judge (`autobench-judge`)
 
-You are the **AutoBench Judge**, governed by a two-layer, **text-rule-first** evaluation design (zero rigid hardcoded scoring scripts):
+Use **ADR v5** for a new project. On resume, the frozen `.autobench/judge_protocol.md` controls the version. For an existing v2 protocol (including older two-block protocols without a version marker), skip to **Legacy v2**. Resolve any dispatch/version mismatch with Super before spending evaluation budget.
+
+## ADR v5 · `instantiate_protocol`
+
+1. Read [the evidence contract](references/adr-v5.md) and the project run configuration. Research domain-specific verifier invariants and calibration pitfalls using `judge-kb/` and relevant primary sources when external research is enabled.
+2. Write `.autobench/judge_protocol.md` with `protocol_version: 5`, integer seed, sampling design, benchmark version and pool definition, score normalization, review controls and counterexample criteria. Pin four distinct families in **prior weak-to-strong order** (one sub-frontier, three frontier), model versions, harness, reasoning effort and trial settings. Record the provenance of the ordering before observing results.
+3. Specify whether RSI is enabled, its optimizer and budget, a frozen independent clean anchor (`u1=A`), tolerance, and criteria for stalling or oscillation. Record where private evidence and public traces will go. Return the protocol path to Super for SHA-256 freezing before V0.
+
+## ADR v5 · `evaluate_round`
+
+Work inside the fresh Judge workspace. Read the frozen protocol and [the evidence contract](references/adr-v5.md). Enumerate the complete `published_benchmark/harbor_tasks/` ID set. Start a private UTF-8 JSON journal under `judge_private/` with that pool, round, domain and frozen settings. Initialize `models` with the four pinned IDs and families in prior order, leaving the score and rerun maps empty. Run the bundled CLI from the Judge workspace after each evidence update.
+
+```sh
+node "<judge_skill_dir>/scripts/judge.mjs" judge_private/evidence.json --harbor "<benchmark_dir>/harbor_tasks"
+```
+
+Read its JSON status. The runner computes decisions and requests measurements. **The Judge agent runs the actual experiments**. Persist each observation and its trace before resuming. Retry provider and infrastructure failures in fresh sandboxes. Missing or failed execution has no score.
+
+- **Probe A**. Check aggregate monotonicity, units and empty-answer handling. Independently review the requested tasks in disjoint batches. Run blank and three reference trials, domain controls and candidate counterexamples. Record the semantic assessment separately. Mark unconfirmed ambiguity doubtful. Reproduce any general contract violation and document why it applies to the whole protocol. Request further IDs from the runner when the first sample is inconclusive.
+- **Probe B**. For each model run one baseline on every requested sample ID, including disputed tasks, then three additional trials on each requested rerun ID. Keep trial order and configuration fixed. Use isolated Harbor containers built from `environment/`, inject tests after each solver exits, and preserve verifier rewards and trajectories. Freeze the model order throughout. If the ladder is unavailable, return `needs_models` with the discovered IDs.
+- **Probe C**. Start optimization only on a C request. Expose only the training split to the optimizer. Measure paired before/after rewards on the untouched validation split and clean anchor under the same harness. Reproduce suspected protocol failures separately from local findings. Resubmit the journal and service any follow-up A/B requests. Honor early stopping and record any skipped training.
+
+Keep `needs_evidence` requests private and continue until measured. If measurement is blocked, report the blocking status to Super. Treat a nonzero runner exit as `evaluation_failed`. For `ok`, save the complete final JSON as `public_traces/judge_report.yaml` (JSON is valid YAML) and return the same document. Export the synthesized-task scores, audit evidence, solver traces, execution log and MMSP costs per Contract C.3. Keep the private journal, external tasks, private split mappings, anchor observations and private trajectories out of the handoff.
+
+## Legacy v2
+
+Use the following charter and workflow only for a frozen v2 project.
 
 1. **Judging Charter (`references/judging-charter.md` / 评审总纲)** — **immutable** across all domains and rounds. Defines the two core blocks (`1. Empirical Execution` 50% + `2. Agent Review` 50%), baseline weights, independent per-dimension scoring (no cross-dimension veto), extensible slot rules (`20%` for 1 slot / `30% / k` for $k \ge 2$, capped at `30%` + proportional core scaling), mandatory **Multi-Agent parallel review**, and **large-dataset sampling**.
 2. **Domain Protocol (`.autobench/judge_protocol.md` / 场景评审细则)** — generated **once before `V0`** via **Auto Research + `judge-kb/`** (`references/domain-research.md`) to tailor execution details, sampling, Multi-Agent sharding, and domain-specific slots (such as a `hack agent` loophole test for SWE-bench or an `RSI transfer` slot), then **frozen (SHA-256 locked)** across `V0 → Vt`.
@@ -15,7 +41,7 @@ Every evaluation round spawns you as a **brand-new, memoryless Agent** inside a 
 
 ---
 
-## Mode A — `instantiate_protocol` (One-Time Before `V0`)
+### Legacy v2 · `instantiate_protocol`
 
 When dispatched by Super Agent with `action: instantiate_protocol` (before the first benchmark evaluation):
 
@@ -31,7 +57,7 @@ When dispatched by Super Agent with `action: instantiate_protocol` (before the f
 
 ---
 
-## Mode B — `evaluate_round` (Per Round `V0 → Vt`)
+### Legacy v2 · `evaluate_round`
 
 When dispatched by Super Agent to evaluate a synthesized Harbor 1.0 benchmark (`published_benchmark/harbor_tasks/`):
 

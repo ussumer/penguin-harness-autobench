@@ -14,7 +14,7 @@ General evolution principles applied across all domains (domain-specific techniq
 ## 2. Anti-Format-Drift Rule
 Closed-loop benchmark optimizers can accidentally "cheat" difficulty metrics by tightening cosmetic formatting rules (e.g., requiring exact whitespace, exotic wrappers, or undocumented JSON key ordering) instead of deepening real domain reasoning.
 - **Forbidden edits**: Adding arbitrary formatting penalties, shrinking timeouts below reasonable solver headroom, or stripping necessary environment documentation.
-- **Rewarded edits**: Deepening authentic domain reasoning, improving seed cleaning/mining & diversity, closing genuine verifier loopholes, calibrating difficulty into the **`[10%, 70%]`** strong-model band, and improving environment realism.
+- **Rewarded edits**: Deepen authentic reasoning, improve seed quality and diversity, correct verified scoring defects and improve environment realism. In v5, use paired separation and rerun noise to guide difficulty changes. Retain any historical difficulty band only for a frozen v2 project.
 
 ## 3. Upstream-Fix-Over-Task-Patching Rule
 - Never hardcode per-task patches or task-ID exceptions into the Textual Framework Spec.

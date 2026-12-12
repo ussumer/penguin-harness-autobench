@@ -1,7 +1,7 @@
 ---
 name: autobench-meta
 description: Pure Pipeline Architect & Evolution Engine under Super Agent — in V0 designs a high-standard Harbor synthesis pipeline combining our core process, AutoResearch KB, and web papers, then steps back while clean Pipeline Workers execute end-to-end; in V1+ diagnoses full Judge results and traces to upgrade the pipeline Spec and again steps back for clean execution.
-version: 2026.12.09.1
+version: 2026.12.12.1
 ---
 
 # AutoBench Meta Agent (Pure Pipeline Architect & Evolution Engine)
@@ -63,12 +63,13 @@ Consult `references/kb-query-protocol.md` and `references/evolution-policy.md` a
 ### Step 1 — Inspect Full Judge Results, Full Judge Traces & Pipeline Logs in Your Workspace
 Inspect the complete round `v<t-1>` bundle placed by Super Agent inside **`workspaces/meta/v<t-1>/traces/`** (plus read-only prior rounds `v0..v<t-2>/` as needed):
 - **Judge Results (`judge_report.yaml` & `judge_traces/per_task_scores.json`)**:
-  - Block 1 Empirical Execution: partial-order concordance (`kendall_tau`), `tier_spread`, `item_inversion_rate`, clean-subset strong-model saturation (`strongest_tier_clean_score`, `saturated`), and any active Block 1 extension slots (such as RSI transfer);
-  - Block 2 Multi-Agent Review: `Pass / Doubtful / Reject` counts, dimension means (`2.1–2.3`), any active Gate/Scored extension slots (such as hack agent probes), and top issue counts.
+  - For ADR v5, inspect `u1`, `loss_interval`, `system_loss` and `probe_a`. Separate reproduced defects from unresolved semantic concerns. Trace a protocol failure to its shared cause.
+  - Read `u2`, `probe_b.interval`, `run_span`, `kendall_tau`, `noisy` and `inversion` to distinguish saturation from instability or a reversed ladder. Check `rsi_signal` and any `probe_c` findings. A skipped run provides no evidence about learnability.
+  - For frozen v2 reports, retain the empirical block, clean-subset saturation, review verdicts, extension slots and composite score. Compare rounds under the same protocol.
 - **Full Judge Execution Traces (`judge_traces/`)**:
   - `empirical_solver_traces/`: Read how strong, mid, and weak models actually solved, struggled, failed, inverted, or exploited shortcuts on our synthesized Harbor tasks!
-  - `agent_review_traces/`: Read the parallel Reviewer sub-agents' full reasoning, per-task `Pass/Doubtful/Reject` verdicts, and exact FN/FP, leakage, or authenticity critiques!
-  - `extension_slot_traces/`: (when domain slots are active) Read how extension slots (e.g., hack agent loophole probes or RSI Optimizer runs on our synthesized tasks) behaved!
+  - `agent_review_traces/`: Check the task-level observations, reviewer findings and reproducible counterexamples.
+  - `extension_slot_traces/`: Read the shareable synthesized-task stress findings when present.
   - `judge_execution_trace/`: Read Judge's end-to-end evaluation log on our synthesized benchmark to catch container/timeout/verifier friction!
 - **Pipeline Logs (`preprocess_plan.md`, `stage_logs/`, `stage_logs/review_calibration/`)**:
   - Why did pipeline-internal Review or Calibration miss issues that Judge caught?

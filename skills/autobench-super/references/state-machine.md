@@ -39,24 +39,24 @@ AutoBench isolates **3 Agent roles** using **Docker bind mounts, Harbor containe
 | :--- | :--- | :--- | :--- |
 | **Meta Design (`V0` & `V1+`)** | User `seed_inputs`, prior `v0..v<t-1>/` & `traces/judge_traces/` (`V1+`) | `workspaces/meta/v<t>/`, `workspaces/pipeline/v<t>/pipeline_scripts/`, `.autobench/spec/current/` | `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
 | **Clean Pipeline Execution (`V0` & `V1+`)** | User `seed_inputs`, `.autobench/spec/current/`, prior `pipeline/v0..v<t-1>/` | `workspaces/pipeline/v<t>/` | `workspaces/meta/` (Meta design memory), `eval_dev/`, `eval_heldout/`, `skills/autobench-judge/`, `workspaces/judge/` |
-| **Fresh Fixed Judge (`V<t>`)** | `published_benchmark/`, frozen `judge_protocol.md`, optional `dev_benchmark_dir` | `<judge_ws>/` (`env/`, `logs/`, `judge_private/`, `public_traces/`) | Prior Judge folders `v0_*..v<t-1>_*`, `eval_heldout/`, `.autobench/spec/` |
-| **Harbor Solver (Block 1 & Calibration)** | Task image built solely from `environment/Dockerfile` | Container-local ephemeral workspace | `solution/`, `tests/`, `/logs/verifier`, `eval_dev/`, `eval_heldout/`, `<judge_ws>/logs/` |
+| **Fresh Fixed Judge (`V<t>`)** | `published_benchmark/`, frozen `judge_protocol.md`, pinned `skills/autobench-judge/`, optional validated clean anchor | `<judge_ws>/` (`env/`, `logs/`, `judge_private/`, `public_traces/`) | Prior Judge folders `v0_*..v<t-1>_*`, `eval_heldout/`, `.autobench/spec/` |
+| **Harbor Solver (Probe B & Calibration)** | Task image built solely from `environment/Dockerfile` | Container-local ephemeral workspace | `solution/`, `tests/`, `/logs/verifier`, `eval_dev/`, `eval_heldout/`, `<judge_ws>/logs/` |
 
 ## Round Lifecycle (`workspace-lifecycle.mjs`)
 
 1. **Project init & Judge Protocol Freeze**:
    - `init-project <root> <bundled_spec_dir> <judge_skill_dir>` → creates `.autobench/`, copies `00..05*.md` into `.autobench/spec/current/`, writes `.autobench/integrity_manifest.json`.
-   - Before `V0`: `autobench-judge` (`action: instantiate_protocol`) combines `references/judging-charter.md` + Auto Research over `judge-kb/` to write `.autobench/judge_protocol.md` → Super runs `freeze-judge-protocol <root>` to lock its SHA-256 across `V0 → Vt`.
+   - Before `V0`, instantiate ADR v5 via `autobench-judge`. Super freezes its SHA-256 with `freeze-judge-protocol <root>`. On resume verify the pinned manifest first. Existing v2 projects stay on their frozen two-block charter.
 2. **Round `v<t>` Meta build/evolve**:
    - For `t >= 1`: `snapshot-spec <root> v<t-1>` → atomic snapshot in `.autobench/archive/snapshots/spec_v<t-1>/`.
    - `init-meta-round <root> v<t>` → creates `meta/v<t>` & `pipeline/v<t>` and outputs `recommended_docker_mounts`.
    - If Meta branches from an earlier round (`base_version: v<k>`), run `restore-spec <root> v<k>` before applying the new diff.
    - Meta builds/runs parallel Harbor synthesis workers → Super runs `verify-integrity <root>`.
 3. **Round `v<t>` Fresh Judge**:
-   - `init-judge <root> v<t>` → creates brand-new `workspaces/judge/v<t>_<uid>/`.
-   - Fresh Judge reads `judging-charter.md` + frozen `judge_protocol.md`, runs Block 1 (parallel Harbor Docker Solvers → post-solve Verifier injection, plus any Block 1 slots) and Block 2 (Multi-Agent parallel sharded Reviewers over static tasks + Block 1 trajectories, with proportional random sampling for large sets, plus any Block 2 Gate/Scored slots).
-   - Judge writes full synthesized-benchmark results & traces to `<judge_ws>/public_traces/` (keeping external `eval_dev/` & `eval_heldout/` inside `judge_private/`) and returns `judge_report.yaml`.
-   - Super copies `<judge_ws>/public_traces/` into `workspaces/meta/v<t>/traces/judge_traces/`, runs `verify-integrity <root>`, and updates `autobench_scoreboard.yaml`.
+   - `init-judge <root> v<t>` → creates brand-new `workspaces/judge/v<t>_<uid>/`. Its mount list includes the registered skill, protocol and current published benchmark when available. With a Windows host, the corresponding Linux paths are `/autobench/skill`, `/autobench/judge_protocol.md`, `/autobench/published_benchmark` and the writable `/autobench/judge`. Add a verified clean anchor read-only when enabled.
+   - Run the pinned Judge under the frozen protocol. V5 uses a private journal and the [ADR runner](../../autobench-judge/references/adr-v5.md). Fill requests for sampled audits, matched model trials and controlled RSI, repeating as needed in the same workspace. A confirmed validity failure skips RSI. Only the training split goes to the optimizer.
+   - If a model is unavailable, resume after it is restored. For a completed run, save the final result as `public_traces/judge_report.yaml` and export the synthesized-task traces per Contract C.3. Keep journals, intermediate requests and external data private.
+   - Super runs `verify-integrity <root>`, checks the public export for private content, copies `<judge_ws>/public_traces/` into `workspaces/meta/v<t>/traces/judge_traces/` and updates `autobench_scoreboard.yaml`.
 
 ## Minimal Continuous Evolution Policy (Plan A — No Hardcoded Threshold Gate)
 

@@ -33,23 +33,27 @@ isolation:
   mode: docker_harbor                 # OS-level Docker bind-mount + Harbor container isolation (zero pre_tool_use hook)
   heldout_dir: ./eval_heldout         # optional; NEVER mounted into Meta/Pipeline/Judge containers
 evaluation:
-  enable_rsi_transfer: auto           # auto (run if dev_benchmark_dir exists, else skip) | true | false
+  protocol_version: 5
+  seed: 20261212                      # fixed before sampling
+  design: adaptive                    # 30 -> 60, or fixed100
+  enable_rsi_transfer: auto           # auto requires a verified u1=A anchor and executor
+  epsilon: 0                          # allowed clean-anchor degradation in [0,1]
   dev_benchmark_dir: ./eval_dev/doc2harness  # optional frozen external Dev benchmark (mounted :ro ONLY into Judge!)
   dev_benchmark_format: harbor        # harbor (standard Harbor tasks) | custom (external evaluator such as Doc2Harness)
-  dev_eval_cmd: null                  # required when format == custom; receives artifact & output_dir, prints/writes [0,1] score
-  # Cross-model partial-order ladder: discovered from PenguinHarness's actual connected models at startup.
-  # Any >= 3 available models with a clear capability gradient suffice (not restricted to any specific brands);
-  # pause and ask the user ONLY if < 3 usable models are connected or no clear strong-vs-weak gradient exists.
+  dev_eval_cmd: null                  # custom executor receives artifact and output directory, emits per-ID scores in [0,1]
+  # Pin actual IDs, versions and reasoning settings before any measurement.
+  # Order is prior weak-to-strong. The last three models are frontier models.
   model_ladder:
-    - { name: weak-model,     expected_rank: 1, provider: <provider>, model_id: <model_id> }
-    - { name: mid-model,      expected_rank: 2, provider: <provider>, model_id: <model_id> }
-    - { name: frontier-model, expected_rank: 3, provider: <provider>, model_id: <model_id> }
-  strong_model_healthy_band: [0.10, 0.70]  # >=10% anti-collapse floor, <=70% anti-saturation ceiling
-  empirical_runs_per_task: 3          # default @3 (3 independent trials per model-task: avg@3 primary + pass@3 / pass^3)
+    - { id: "<sub-frontier>", family: "<family-1>" }
+    - { id: "<frontier-1>", family: "<family-2>" }
+    - { id: "<frontier-2>", family: "<family-3>" }
+    - { id: "<frontier-3>", family: "<family-4>" }
   mode: user                          # user (default: human sampling OFF) | dev_exp (optional sampling ON)
 ```
 
-> **Solver Reasoning Intensity**: Across both synthesis calibration and Fixed Judge evaluation, run evaluated solver models at their **highest supported thinking/reasoning intensity (extra high or max)** and wait for natural completion rather than throttling them at a lower default effort.
+Resolve `enable_rsi_transfer` to a Boolean `rsi_enabled` before freezing. If explicitly enabled, record the verified anchor, executor and training policy. V5 requires paired per-item observations for validation and clean-anchor deltas. A custom evaluator must produce matched scores for each ID. The v2 aggregate Dev baseline and three-model minimum apply only to existing two-block protocols.
+
+> **Solver Reasoning Intensity**: Use the pinned highest supported reasoning intensity and natural completion. Collect one baseline score per sample item and three additional runs on the designated rerun subset for each model.
 
 > **Isolation by Mount Boundary**: Pipeline/Meta containers mount ONLY `seed_inputs` (`:ro`), prior rounds/traces (`:ro`), and current round output dirs (`:rw`). Neither `dev_benchmark_dir` nor `heldout_dir` is ever mounted into Meta or Pipeline containers.
 
@@ -62,7 +66,7 @@ Regardless of the internal representation used by `AutoBench-Knowledge-Base`, Me
 - **Input**:
   - `domain`: free-text target domain / capability focus
   - `stage`: `preprocess | design-env | write-instruction | rubric-verifier | review-calibrate | judge`
-  - `failure_symptoms`: list of standardized tags (e.g., `["strong_model_saturated_over_70pct", "strong_model_collapsed_under_10pct", "high_fn_rigid_assert", "leakage_or_shortcut", "rsi_no_transfer"]`)
+  - `failure_symptoms`: list of standardized tags (e.g., `["high_saturation", "unstable_reruns", "high_fn_rigid_assert", "leakage_or_shortcut", "rsi_no_transfer"]`)
   - `top_k`: default `5`
 - **Output (YAML / JSON list of method cards)**:
   ```yaml
@@ -130,13 +134,13 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 
 ```text
 <judge_workspace>/public_traces/
-├── judge_report.yaml              # Protocol YAML following Judging Charter & frozen judge_protocol.md
-├── per_task_scores.json           # Per-task x per-model score matrix, inversion flags & per-trial MMSP cost
-├── cost_summary.json              # Judge cost summary (Block 1 / Block 2 / Slots & model) via Penguin MMSP 3-bucket algorithm
-├── empirical_solver_traces/       # Full Block 1 solver trajectories & verifier outputs on synthesized tasks
-├── agent_review_traces/           # Full Block 2 Multi-Agent Reviewer reasoning, verdicts (Pass/Doubtful/Reject) & critiques
-├── extension_slot_traces/         # Traces from active domain extension slots on synthesized tasks (e.g., hack agent, RSI)
-└── judge_execution_trace/         # Judge's own step-by-step evaluation log (external Dev/Held-out redacted)
+├── judge_report.yaml              # Final document from the pinned protocol
+├── per_task_scores.json           # Matched baseline, reruns, model IDs and per-trial costs
+├── cost_summary.json              # Per-probe and per-model MMSP costs
+├── empirical_solver_traces/       # Solver trajectories and verifier outputs on synthesized tasks
+├── agent_review_traces/           # Task controls, semantic findings and executable evidence
+├── extension_slot_traces/         # Synthesized-task stress evidence safe for Meta
+└── judge_execution_trace/         # Execution log without private data
 ```
 
 > **MMSP Cost Accounting Convention (Aligned with Penguin Official Pricing)**: Every round's synthesis (`stage_logs/cost_summary.json`), Judge evaluation (`public_traces/cost_summary.json`), and Super scoreboard (`autobench_scoreboard.yaml`) record token usage and USD cost using Penguin's official **MMSP three-bucket pricing algorithm** (matching `penguin cost` and Penguin's model catalog `/docs/models`):
@@ -144,11 +148,26 @@ To help Meta Agent diagnose weaknesses and craft the strongest possible benchmar
 > - **Formula**: `(cache_read * rate_cache_read + cache_write * rate_cache_write + output * rate_output) / 1e6`, applying off-peak rates when the model's MMSP/Penguin catalog entry specifies an off-peak discount window and the request timestamp falls outside peak hours (peak rates otherwise).
 > - On PenguinHarness, agents can directly query `penguin cost --by session --json` / `--by model --json` or sum per-request `token_usage` buckets against the Project's MMSP pricing table so per-task solve cost, Judge cost, Synthesis cost, and cost per valid task stay 100% consistent with Penguin's Cost Center.
 
-> **Isolation Boundary**: Raw external `eval_dev/` & `eval_heldout/` task contents, Dev-side solver trajectories, and offline `dev_exp` human-audit packs stay strictly inside `<judge_workspace>/judge_private/` and are NEVER copied into `public_traces/`.
+> **Isolation Boundary**: Keep evidence journals, intermediate requests, split mappings, external tasks, anchor observations and private trajectories under `judge_private/`. Check exported files for private paths, identifiers and embedded content before sharing. The Judge process holds credentials separately from public evidence.
 
 ### C.4 Judge Protocol YAML (`judge_report.yaml`)
 
-Produced transparently by `autobench-judge` following `references/judging-charter.md` and the frozen `.autobench/judge_protocol.md` (no hardcoded scoring script required; all weights obey the 50/50 split, strict per-dimension independence with no cross-dimension veto, and `<= 30%` extension cap + proportional core scaling):
+#### ADR v5 (default)
+
+Read [the ADR v5 evidence contract](../../autobench-judge/references/adr-v5.md) and use the bundled `scripts/judge.mjs` inside the Judge workspace. Input is a private JSON journal. Each request specifies the next measurements. The Judge performs those measurements in Harbor, records evidence and reruns the CLI. Only a completed `ok` result enters the scoreboard. JSON output is a YAML 1.2 document and can be saved directly as `judge_report.yaml`.
+
+| Field | Super and Meta interpretation |
+| --- | --- |
+| `protocol_version`, `round_id`, `domain`, `task_count`, `seed`, `design` | Identity and sampling context. Preserve the exact frozen protocol alongside the archive. |
+| `u1`, `loss_interval`, `system_loss`, `probe_a` | Final validity decision and evidence. A system failure overrides the item interval. |
+| `u2`, `probe_b` | Final discrimination decision, paired saturation interval, model order and rerun diagnostics. |
+| `rsi_signal`, `probe_c` when available | Training status, validation and anchor changes, and scope of confirmed findings. |
+
+Handle `needs_evidence` inside Judge. Return `needs_models` to Super if the ladder cannot be run. Preserve `benchmark_invalid` and `evaluation_failed` as distinct failure statuses. A completed R is a scientific result and remains in the curve.
+
+#### Frozen v2 only
+
+Preserve the original charter, block weights, trials and report structure for these projects.
 
 ```yaml
 protocol_version: 2

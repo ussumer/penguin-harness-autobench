@@ -249,6 +249,16 @@ function initJudge(projectRoot, roundId) {
   const judgeLogs = path.join(judgeWs, "logs");
   const judgePrivate = path.join(judgeWs, "judge_private");
   const publicTraces = path.join(judgeWs, "public_traces");
+  const manifestPath = path.join(root, ".autobench", "integrity_manifest.json");
+  const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : {};
+  const published = path.join(root, ".autobench", "workspaces", "pipeline", roundId, "published_benchmark");
+  // Linux containers cannot use a Windows drive letter as the target path.
+  const target = (source, name) => process.platform === "win32" ? `/autobench/${name}` : source;
+  const readOnly = [
+    [manifest.judge_skill_dir, "skill"],
+    [manifest.judge_protocol_path, "judge_protocol.md"],
+    [published, "published_benchmark"],
+  ].filter(([source]) => source && fs.existsSync(source));
   ensureDir(judgeEnv);
   ensureDir(judgeLogs);
   ensureDir(judgePrivate);
@@ -263,7 +273,10 @@ function initJudge(projectRoot, roundId) {
     judge_private_dir: judgePrivate,
     public_traces_dir: publicTraces,
     preserved_prior_judge_folders: priorFolders,
-    recommended_docker_mounts: [`${judgeWs}:${judgeWs}:rw`],
+    recommended_docker_mounts: [
+      ...readOnly.map(([source, name]) => `${source}:${target(source, name)}:ro`),
+      `${judgeWs}:${target(judgeWs, "judge")}:rw`,
+    ],
   };
 }
 

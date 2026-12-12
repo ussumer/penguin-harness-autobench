@@ -1,4 +1,6 @@
-# Phase A · Domain Auto-Research & Protocol Instantiation (`judge_protocol.md`)
+# Legacy v2 · Domain Auto-Research & Protocol Instantiation (`judge_protocol.md`)
+
+For new projects use the [ADR v5 workflow](../SKILL.md) and [evidence contract](adr-v5.md). The instructions below govern the two-block v2 protocol.
 
 Because different benchmark domains (SWE / Docker containers, document rubrics, GUI/computer-use, scientific computing, harness engineering, multimodal reasoning, etc.) fail in very different ways, Judge does **not** rely on hardcoded domain scripts. Instead, before Round `V0`, Judge instantiates the immutable **Judging Charter (`judging-charter.md`)** into a concrete **Domain Protocol (`.autobench/judge_protocol.md`)** through **Auto Research + `judge-kb/`**.
 

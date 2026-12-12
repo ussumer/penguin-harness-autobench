@@ -1,7 +1,7 @@
 {
   "name": "@penguinharness/autobench",
   "version": "0.4.0",
-  "description": "AutoBench on PenguinHarness: Super Agent orchestrated Harbor 1.0 benchmark synthesis with Docker/Harbor container isolation, self-contained fixed 3-ruler Judge with full trace feedback, and external-knowledge-driven Meta Agent evolution.",
+  "description": "AutoBench on PenguinHarness: isolated Harbor benchmark synthesis, ADR v5 validity and separation probes, RSI stress tests and full trace feedback.",
   "keywords": [
     "penguin-plugin",
     "penguinharness",
@@ -30,10 +30,13 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/plugin.test.mjs",
+    "test": "node --test test/plugin.test.mjs test/adr.test.mjs test/statistics.test.mjs",
+    "judge": "node skills/autobench-judge/scripts/judge.mjs",
+    "test:pilot": "node test/pilot/run.mjs",
     "build": "penguin-gen-ifaces --project tsconfig.json --out ifaces.json"
   },
   "devDependencies": {
-    "@prismshadow/penguin-core": "0.2.21"
+    "@prismshadow/penguin-core": "0.2.21",
+    "typescript": "5.9.3"
   }
 }

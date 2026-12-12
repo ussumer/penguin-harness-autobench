@@ -1,4 +1,6 @@
-# AutoBench Judging Charter（评审总纲）
+# AutoBench Judging Charter（评审总纲）· Legacy v2
+
+This charter applies to the frozen two-block v2 protocol. New runs use [ADR v5](adr-v5.md).
 
 > **Immutable Principle**: This **Judging Charter (评审总纲)** defines the invariant top-level evaluation criteria, baseline weights, extensible slot rules, Multi-Agent review discipline, and sampling policy for `autobench-judge`. It stays fixed across all domains and rounds, governed strictly by clear text rules rather than rigid hardcoded scoring scripts.
 >

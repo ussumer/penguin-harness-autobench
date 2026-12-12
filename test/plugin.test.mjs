@@ -14,7 +14,7 @@ const DOMAIN_RESEARCH_PATH = path.join(ROOT, "skills/autobench-judge/references/
 
 function parseFrontmatter(filePath) {
   const txt = fs.readFileSync(filePath, "utf8");
-  const match = txt.match(/^---\n([\s\S]*?)\n---\n/);
+  const match = txt.replaceAll("\r\n", "\n").match(/^---\n([\s\S]*?)\n---\n/);
   assert.ok(match, `Missing YAML frontmatter in ${filePath}`);
   const kv = {};
   for (const line of match[1].split("\n")) {
@@ -26,7 +26,7 @@ function parseFrontmatter(filePath) {
   return kv;
 }
 
-test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scripts), ifaces.json SHA-256, and all 4 SKILL.md frontmatters are valid", () => {
+test("1. Plugin manifest, bundled ADR runner, ifaces.json SHA-256 and skill frontmatters are valid", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const ifaces = JSON.parse(fs.readFileSync(path.join(ROOT, "ifaces.json"), "utf8"));
   assert.equal(pkg.version, "0.4.0");
@@ -38,11 +38,8 @@ test("1. Plugin manifest (v0.4.0, zero hooks, zero pipeline/judge hardcoded scri
     false,
     "skills/autobench-pipeline/scripts/ must be removed (zero hardcoded pipeline gatekeeper scripts)"
   );
-  assert.equal(
-    fs.existsSync(path.join(ROOT, "skills/autobench-judge/scripts")),
-    false,
-    "skills/autobench-judge/scripts/ must be removed (pure text-rule Judging Charter, zero rigid scoring scripts)"
-  );
+  assert.ok(fs.existsSync(path.join(ROOT, "skills/autobench-judge/scripts/judge.mjs")));
+  assert.ok(pkg.files.includes("skills"));
 
   // Verify genuine penguin-gen-ifaces table format + SHA-256 hash integrity
   const { hash, ...body } = ifaces;
@@ -88,9 +85,10 @@ test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipelin
   assert.ok(fs.existsSync(path.join(initRes.spec_dir, "01-preprocess.md")));
 
   const m0 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-meta-round", tmp, "v0"], { encoding: "utf8" }));
-  assert.ok(m0.recommended_meta_design_mounts.some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
-  assert.ok(m0.recommended_pipeline_run_mounts.some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
-  assert.ok(!m0.recommended_pipeline_run_mounts.some((m) => m.includes("/workspaces/meta/")));
+  const normalized = (mounts) => mounts.map(mount => mount.replaceAll("\\", "/"));
+  assert.ok(normalized(m0.recommended_meta_design_mounts).some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
+  assert.ok(normalized(m0.recommended_pipeline_run_mounts).some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
+  assert.ok(!normalized(m0.recommended_pipeline_run_mounts).some((m) => m.includes("/workspaces/meta/")));
   assert.ok(fs.existsSync(m0.pipeline_scripts_dir));
   assert.ok(fs.existsSync(path.join(m0.pipeline_workspace, "stage_logs/review_calibration")));
 
@@ -105,9 +103,9 @@ test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipelin
 
   const m1 = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-meta-round", tmp, "v1"], { encoding: "utf8" }));
   assert.equal(m1.readonly_history_dirs.length, 2);
-  assert.ok(m1.recommended_meta_design_mounts.some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
-  assert.ok(m1.recommended_pipeline_run_mounts.some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
-  assert.ok(m1.recommended_meta_design_mounts.some((m) => m.endsWith(":ro") && m.includes("/pipeline/v0")));
+  assert.ok(normalized(m1.recommended_meta_design_mounts).some((m) => m.endsWith(":rw") && m.includes("/spec/current")));
+  assert.ok(normalized(m1.recommended_pipeline_run_mounts).some((m) => m.endsWith(":ro") && m.includes("/spec/current")));
+  assert.ok(normalized(m1.recommended_meta_design_mounts).some((m) => m.endsWith(":ro") && m.includes("/pipeline/v0")));
 
   const restored = JSON.parse(execFileSync("node", [WS_SCRIPT, "restore-spec", tmp, "v0"], { encoding: "utf8" }));
   assert.equal(restored.ok, true);
@@ -123,6 +121,10 @@ test("2. Workspace lifecycle separates Meta Design (:rw spec) from Clean Pipelin
   assert.notEqual(j0.judge_workspace, j1.judge_workspace);
   assert.ok(j1.preserved_prior_judge_folders.includes(path.basename(j0.judge_workspace)));
   assert.ok(fs.existsSync(j0.public_traces_dir) && fs.existsSync(j0.judge_private_dir));
+  assert.ok(j0.recommended_docker_mounts.some(m => m.startsWith(judgeSkillDir + ":") && m.endsWith(":ro")));
+  assert.ok(j0.recommended_docker_mounts.some(m => m.includes("published_benchmark") && m.endsWith(":ro")));
+  assert.equal(j0.recommended_docker_mounts.filter(m => m.endsWith(":rw")).length, 1);
+  assert.ok(j1.recommended_docker_mounts.every(m => !m.includes(j0.judge_workspace)));
 
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -143,6 +145,8 @@ test("3. Post-round SHA-256 verify-integrity locks 00-global-rules, Judging Char
   const freezeRes = JSON.parse(execFileSync("node", [WS_SCRIPT, "freeze-judge-protocol", tmp], { encoding: "utf8" }));
   assert.equal(freezeRes.ok, true);
   assert.match(freezeRes.judge_protocol_sha256, /^[0-9a-f]{64}$/);
+  const judge = JSON.parse(execFileSync("node", [WS_SCRIPT, "init-judge", tmp, "v0"], { encoding: "utf8" }));
+  assert.ok(judge.recommended_docker_mounts.some(m => m.startsWith(protocolPath + ":") && m.endsWith(":ro")));
 
   // Legitimate edit to 01-preprocess.md passes verify-integrity cleanly
   fs.appendFileSync(path.join(initRes.spec_dir, "01-preprocess.md"), "\n<!-- meta edit -->\n");

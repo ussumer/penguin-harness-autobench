@@ -2,7 +2,7 @@ import { Component } from "@prismshadow/penguin-core/plugin";
 import type { Plugin } from "@prismshadow/penguin-core/plugin";
 
 /**
- * PenguinHarness AutoBench Plugin declaration (v0.2.0).
+ * PenguinHarness AutoBench Plugin declaration.
  * Data-only manifest compiled into `ifaces.json` via `penguin-gen-ifaces`.
  *
  * Control & Isolation Architecture (Zero Hardcoded Tool-Intercept Hooks):
@@ -14,8 +14,7 @@ import type { Plugin } from "@prismshadow/penguin-core/plugin";
  *                               parallel-capable Harbor synthesis pipeline; in V1+ reads full Judge
  *                               results & traces, queries AutoResearch KB + Web Search, evolves Spec & rebuilds
  *     2. `autobench-pipeline` — Editable Harbor 1.0 synthesis building blocks & validation/sanity scripts
- *     3. `autobench-judge`    — Self-contained fixed 3-ruler Harbor evaluation suite (brand-new isolated
- *                               Judge container/instance per round)
+ *     3. `autobench-judge`    — Fresh isolated Judge collecting evidence for the ADR v5 runner
  */
 @Component({
   contributes: {
@@ -25,20 +24,20 @@ import type { Plugin } from "@prismshadow/penguin-core/plugin";
         title: "AutoBench Pipeline & Judge",
         titleZh: "AutoBench 自进化基准合成与评测套件",
         description:
-          "Native Harbor 1.0 benchmark synthesis and fixed 3-ruler evaluation plugin on PenguinHarness: Super Agent accepts any free-form user inputs and enforces real OS-level isolation via Docker & Harbor containers (no brittle hardcoded hooks); Meta Agent builds a flexible parallel-capable V0 pipeline and evolves V1+ specs via full Judge results & traces + AutoResearch KB + Web Search; and a fresh isolated Judge runs self-contained partial-order ([10%, 70%] band), RSI transfer, and Rubric audits.",
+          "Build Harbor 1.0 benchmarks from traces, repositories or documents. A fresh Judge audits task validity, compares four model families on matched tasks and reports RSI stress results. Meta uses the findings to improve the next pipeline round.",
         descriptionZh:
-          "由 Super Agent 总控的原生 Harbor 1.0 基准合成与评测插件：支持自由输入任意素材（Trace、论文、Benchmark、代码库等），通过 Docker 与 Harbor 容器挂载实现物理隔离（无需硬编码工具拦截脚本）；Meta Agent 负责构建灵活可并行的 V0 流水线，并在 V1+ 读取完整 Judge 结果与完整 Judge Trace 结合外部 AutoResearch 知识库与互联网持续演化；每轮新开独立 Judge 做三维评估。",
+          "从执行轨迹、代码库或文档生成 Harbor 1.0 基准。每轮独立运行 ADR v5 评审，抽样核验题目有效性，用四个模型家族进行配对评测，并报告 RSI 压测结果。Meta 根据证据改进下一轮合成流程。",
         shortDescription:
-          "Docker/Harbor-isolated flexible Harbor synthesis, fresh-instance fixed Judge & full-trace Meta evolution.",
+          "Harbor synthesis and ADR v5 evaluation of validity, model separation and learnability.",
         shortDescriptionZh:
-          "Docker/Harbor 容器隔离的灵活并行基准合成、固定 Judge 与全量 Trace 驱动进化。",
+          "合成 Harbor 基准，用 ADR v5 评估有效性、区分度和可学性。",
         category: "rsi",
         icon: "icon.svg",
         quickStart: {
           prompt:
-            "Use the `autobench-super` Skill. Inspect the free-form inputs I provide and check which models are actually connected in PenguinHarness (pausing to ask me only if fewer than 3 graded models are available), propose a flexible, parallel-capable V0 Harbor benchmark synthesis & Docker/Harbor-isolated Judge evaluation plan, and wait for my go-ahead before launching.",
+            "Use the `autobench-super` Skill. Inspect my inputs and connected models. Propose a V0 Harbor synthesis and isolated ADR v5 evaluation plan with one sub-frontier model and three frontier models from four different families. Wait for my go-ahead before launching.",
           promptZh:
-            "使用 `autobench-super` Skill。读取我自由提供的任意输入素材并探查 PenguinHarness 实际已接入的模型（仅在可用分级模型不足 3 个时暂停找我补充或确认），先给出灵活可并行、基于 Docker/Harbor 隔离的 V0 基准合成与固定 Judge 评测方案，等我确认后启动。",
+            "使用 `autobench-super` Skill。查看我的输入素材和 PenguinHarness 已接入的模型，选取四个不同家族的模型（三个前沿、一个次前沿），提出 V0 Harbor 基准合成与隔离的 ADR v5 评测方案，等我确认后启动。",
           skills: ["autobench-super"],
         },
       },
