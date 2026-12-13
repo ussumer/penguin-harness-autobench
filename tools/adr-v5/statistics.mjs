@@ -59,13 +59,21 @@ export function validity([lo, hi]) {
   return hi < 0.2 ? "A" : "D";
 }
 
-export function separation([lo, hi]) {
-  check(score(lo) <= score(hi), "Reversed saturation interval");
-  if (lo >= 0.9) return "R";
-  return hi < 0.3 ? "A" : "D";
+// Akhtar et al. §2, k = 5, alpha = 0.5. N is the full benchmark size.
+export function saturation(high, low, N) {
+  check(Number.isSafeInteger(N) && N > 0, "Invalid population");
+  check(score(high) >= score(low), "Reversed model scores");
+  if (high === low) return 1;
+  const variance = (high * (1 - high) + low * (1 - low)) / Math.sqrt(N);
+  return variance === 0 ? 0 : Math.exp(-((high - low) ** 2) / variance);
 }
 
-// Deterministic, independent streams for sampling, reruns and each bootstrap.
+export function separation(index) {
+  if (score(index) >= 0.9) return "R";
+  return index < 0.3 ? "A" : "D";
+}
+
+// Deterministic, independent streams for audit sampling and RSI.
 // Draw 32-bit words in batches so reproducibility does not depend on Math.random.
 export function sampler(seed) {
   let bytes = Buffer.alloc(0);

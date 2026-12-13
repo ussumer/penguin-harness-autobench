@@ -2,9 +2,20 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { check, score } from "./statistics.mjs";
+import { check, mean, saturation, score, separation } from "./statistics.mjs";
 import { audit, auditPlan, identifier, needsSecondLook, splitForStress, stressFindings, stressSignal, systemic } from "./evidence.mjs";
-import { checkLadder, pairedPlan, probeB } from "./paired.mjs";
+
+// The caller freezes the five frontier models before sampling. Rank their
+// means on identical tasks. Model order and family do not affect the result.
+function probeB(models, sample, N) {
+  const means = Object.fromEntries(models.map(({ id, scores }) =>
+    [id, mean(sample.map(task => score(scores[task])))]));
+  const high = Math.max(...Object.values(means));
+  const low = Math.min(...Object.values(means));
+  const index = saturation(high, low, N);
+  return { m: sample.length, N, means, top1: high, top5: low, delta_obs: high - low,
+    saturation: index, decision: separation(index) };
+}
 
 function checkProtocol(protocol) {
   if (systemic(protocol.poc)) return { failed: true, suspect: false };
@@ -24,7 +35,7 @@ export function judge(input) {
   check(!validityOnly || (!models && !rsi && !input.rsi_enabled),
     "Validity-only runs cannot silently omit model or RSI evidence");
   check(input.rsi_enabled === undefined || typeof input.rsi_enabled === "boolean", "Invalid RSI switch");
-  check(models === undefined || Array.isArray(models), "Expected a model ladder");
+  check(models === undefined || Array.isArray(models), "Expected a list of models");
   const report = { protocol_version: 5, round_id: identifier(round_id), domain: identifier(domain) };
   // The validity axis can close from a reproduced protocol failure alone.
   // Never invent a representative item population or a discrimination result.
@@ -88,23 +99,18 @@ export function judge(input) {
   if ((control.suspect || rsi?.protocol_poc) && report.u1 === "A") report.u1 = "D";
   report.rsi_signal = earlyStop ? "SKIPPED_R" : "NOT_RUN";
   if (validityOnly) return { ...report, status: "u1_only" };
-  report.u2 = "D";
-
-  if (!models || models.length < 4) {
-    return { ...report, status: "needs_models", probe: "B", request: pairedPlan(sample, seed),
-      message: "Supply four distinct families in frozen weak-to-strong order",
-      discovered_models: models?.map(model => model.id) ?? [] };
+  const request = { task_ids: sample, model_count: 5 };
+  const names = (models ?? []).map(model => identifier(model.id).trim().toLowerCase());
+  check(names.length <= 5 && new Set(names).size === names.length, "Expected distinct top-five model IDs");
+  if (names.length < 5) {
+    return { ...report, status: "needs_models", probe: "B", request,
+      message: "Supply five distinct frontier models", discovered_models: (models ?? []).map(model => model.id) };
   }
-  checkLadder(models);
-  const plan = pairedPlan(sample, seed);
-  if (models.some(model => sample.some(id => !Object.hasOwn(model.scores ?? {}, id)) ||
-    plan.rerun_ids.some(id => !Object.hasOwn(model.reruns ?? {}, id) ||
-      model.reruns[id]?.length < plan.repeats))) {
-    return { ...report, status: "needs_evidence", probe: "B", request: plan };
+  if (models.some(model => sample.some(id => !Object.hasOwn(model.scores ?? {}, id)))) {
+    return { ...report, status: "needs_evidence", probe: "B", request };
   }
-  report.probe_b = probeB(models, sample, N, seed);
+  report.probe_b = probeB(models, sample, N);
   report.u2 = report.probe_b.decision;
-  if (report.probe_b.inversion && report.u1 === "A") report.u1 = "D";
 
   if (!earlyStop) {
     const split = splitForStress(ids, seed);

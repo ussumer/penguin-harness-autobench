@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { judge } from "../tools/adr-v5/judge.mjs";
-import { lossInterval, separation, validity } from "../tools/adr-v5/statistics.mjs";
-import { pairedPlan, probeB, saturation } from "../tools/adr-v5/paired.mjs";
+import { lossInterval, saturation, separation, validity } from "../tools/adr-v5/statistics.mjs";
 
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
@@ -33,67 +32,12 @@ test("adaptive and fixed budgets use different cutoffs, including exact threshol
   assert.equal(validity(lossInterval({ m: 20, N: 50, r: 0, d: 0 })), "A");
   assert.equal(validity([0, 0.2]), "D");
   assert.equal(validity([0.2, 0.2]), "R");
-  assert.equal(separation([0, 0.3]), "D");
-  assert.equal(separation([0.9, 1]), "R");
+  assert.equal(separation(0.3), "D");
+  assert.equal(separation(0.9), "R");
 });
 
 const ids = Array.from({ length: 30 }, (_, i) => "task-" + i);
 const seed = 20261212;
-const { rerun_ids } = pairedPlan(ids, seed);
-
-function ladder(values) {
-  return values.map((value, i) => ({
-    id: "model-" + i, family: "family-" + i,
-    scores: Object.fromEntries(ids.map(id => [id, value])),
-    reruns: Object.fromEntries(rerun_ids.map(id => [id, [value, value, value]])),
-  }));
-}
-
-test("saturation uses full-pool sqrt(N), handles degenerate variance and applies Kendall tie correction", () => {
-  assert.equal(saturation([1, 1, 1, 1], 144), 1);
-  assert.equal(saturation([0, 0, 1, 1], 144), 0);
-  const clear = probeB(ladder([0.25, 0.375, 0.5, 0.75]), ids, 144, seed);
-  for (const endpoint of clear.interval) near(endpoint, Math.exp(-8));
-  assert.equal(clear.decision, "A");
-  const tied = probeB(ladder([0.5, 0.5, 0.515625, 0.53125]), ids, 144, seed);
-  near(tied.kendall_tau, 5 / Math.sqrt(30));
-  assert.equal(tied.decision, "R");
-});
-
-test("paired bootstrap keeps common difficulty shocks and requires a significant inversion", () => {
-  const models = ladder([0.5, 0.375, 0.125, 0]);
-  for (const model of models) {
-    for (const id of ids.slice(0, 15)) model.scores[id] += 0.5;
-  }
-  const result = probeB(models, ids, 144, seed);
-  assert.equal(result.resamples, 2000);
-  assert.equal(result.rerun_count, 12);
-  assert.equal(result.kendall_tau, -1);
-  for (const endpoint of result.weak_minus_strong_95) near(endpoint, 0.5);
-  assert.equal(result.inversion, true);
-  assert.deepEqual(probeB(models, ids, 144, seed), result);
-
-  const uncertain = ladder([0, 0, 0, 0]);
-  uncertain[0].scores[ids[0]] = 1;
-  const weakLead = probeB(uncertain, ids, 144, seed);
-  assert.ok(weakLead.kendall_tau < 0);
-  assert.equal(weakLead.weak_minus_strong_95[0], 0);
-  assert.equal(weakLead.inversion, false);
-});
-
-test("rerun noise at exactly half the observed span gates even a raw A to D", () => {
-  const models = ladder([0, 0, 0, 0]);
-  for (const id of ids.slice(0, 10)) models[3].scores[id] = 1;
-  // The exact equality 8/12 - 6/12 = (10/30)/2 is sensitive to rounding.
-  rerun_ids.forEach((id, i) => {
-    models[3].reruns[id] = [Number(i < 6), Number(i < 6), Number(i < 8)];
-  });
-  const result = probeB(models, ids, 1000, seed);
-  near(result.run_span, result.delta_obs / 2);
-  assert.equal(result.raw, "A");
-  assert.equal(result.decision, "D");
-});
-
 const protocol = { trace: "controls", monotone: true, units: true, blank: true };
 const input = { scope: "validity", round_id: "pilot", domain: "tasks", protocol, seed, task_ids: ids };
 const partial = { trace: "case", basis: "contract_only", semantic: "unreviewed", blank: 0 };
@@ -130,7 +74,7 @@ test("a full journal keeps discrimination separate and requests held-out RSI evi
   const reviews = Object.fromEntries(ids.map(id => [id, clear]));
   const journal = { ...input, scope: undefined, reviews, rsi_enabled: true };
   assert.equal(judge(journal).status, "needs_models");
-  journal.models = ladder([0, 0.25, 0.75, 1]);
+  journal.models = panel([0, 0.25, 0.5, 0.75, 1]);
   const { train, validation } = judge(journal).request;
   assert.equal(new Set([...train, ...validation]).size, ids.length);
   journal.rsi = {
@@ -141,4 +85,56 @@ test("a full journal keeps discrimination separate and requests held-out RSI evi
   assert.deepEqual([report.status, report.u1, report.u2, report.rsi_signal], ["ok", "A", "A", "LEARNABLE"]);
   journal.rsi.validation[0].id = train[0];
   assert.throws(() => judge(journal), /split mismatch/);
+});
+
+function panel(values) {
+  return values.map((value, i) => ({
+    id: "model-" + i, scores: Object.fromEntries(ids.map(id => [id, value])),
+  }));
+}
+
+const full = { ...input, scope: undefined, reviews: Object.fromEntries(ids.map(id => [id, clear])) };
+
+test("saturation matches published endpoints and handles zero variance", () => {
+  near(saturation(0.992, 0.982, 500), 0.9163971110314644);
+  assert.equal(saturation(1, 0, 500), 0);
+  assert.throws(() => saturation(0.1, 0.9, 30));
+  for (const value of [0, 0.5, 1]) {
+    const result = judge({ ...full, models: panel(Array(5).fill(value)) });
+    assert.deepEqual([result.u1, result.u2, result.probe_b.saturation], ["A", "R", 1]);
+  }
+});
+
+test("five baselines suffice, with no reruns or feedback into validity", () => {
+  const models = panel([1, 0.75, 0.5, 0.25, 0]);
+  const result = judge({ ...full, models });
+  assert.deepEqual([result.status, result.u1, result.u2], ["ok", "A", "A"]);
+  assert.deepEqual(judge({ ...full, models: [...models].reverse() }), result);
+  assert.deepEqual([result.probe_b.top1, result.probe_b.top5], [1, 0]);
+  assert.equal(result.probe_b.interval, undefined);
+  const missing = judge({ ...full, models: models.slice(0, 4) });
+  assert.equal(missing.status, "needs_models");
+  assert.equal(missing.request.model_count, 5);
+  assert.equal(missing.request.rerun_ids, undefined);
+  assert.throws(() => judge({ ...full, models: [...models, { id: "six" }] }));
+  models[4].id = " MODEL-0 ";
+  assert.throws(() => judge({ ...full, models }));
+  models[4].id = "other";
+  delete models[4].scores[ids[0]];
+  const pending = judge({ ...full, models });
+  assert.deepEqual([pending.status, pending.probe, pending.u2], ["needs_evidence", "B", undefined]);
+  models[4].scores[ids[0]] = 2;
+  assert.throws(() => judge({ ...full, models }));
+});
+
+test("sampled scores use N for the scale and only the requested tasks for means", () => {
+  const journal = { ...full, task_ids: Array.from({ length: 144 }, (_, i) => String(i)), reviews: {} };
+  const sample = judge(journal).request.task_ids;
+  journal.reviews = Object.fromEntries(sample.map(id => [id, clear]));
+  journal.models = [0.25, 0.375, 0.5, 0.625, 0.75].map((v, i) => ({
+    id: String(i), scores: Object.fromEntries(sample.map(id => [id, v])),
+  }));
+  const { probe_b } = judge(journal);
+  assert.deepEqual([probe_b.m, probe_b.N], [30, 144]);
+  near(probe_b.saturation, Math.exp(-8));
 });
