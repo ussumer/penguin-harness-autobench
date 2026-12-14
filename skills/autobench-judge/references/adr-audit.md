@@ -67,7 +67,13 @@ Use the census row whenever m=N, including small pools. The sampled rows use the
 
 Expand only on a sampled D, keeping the first batch and applying all Layer 1 dimensions to the additional items. Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
 
-**Probe B · separation (u2), when requested.** Freeze five distinct models before sampling. Reuse the final Probe A sample including D and R items. Each model answers each ID once on a common [0,1] scale. Use m = min(30,N) at the first look or min(60,N) cumulatively after expansion. Fixed-100 replication uses min(100,N). If Layer 0 stopped A before sampling, use the first scheduled batch when the frozen pool and comparable scores are available. Otherwise report pending evidence.
+### Probe B · research an independent separation study (u2, when requested)
+
+Before V0, use domain sources, task metadata and any separate pilot evidence to decide which five distinct frontier models to compare, what gap matters, and how many tasks to run. Explain the trade-off between coverage, precision and cost. Record the evidence or assumptions behind the chosen integer m (1 ≤ m ≤ N), allocation and budget of 5m answers. A budget ceiling alone does not establish precision. If fewer than five comparable answers fit, report pending evidence.
+
+Freeze the panel, common execution conditions, sample-size rule, sampling design and a B-specific seed before seeing evaluation outcomes. For each release, draw from its entire frozen pool without replacement. Choose a census, simple random sampling or a domain-informed design preserving equal inclusion probabilities. For example, draw 60/30/10 from strata of 300/150/50 for m=100. Allow natural overlap with Probe A. Its sample, labels and stopping decisions never determine B's draw. The probes may run in parallel. Keep the same design across compared rounds.
+
+Each model answers the same m IDs once on a common [0,1] scale. Log the IDs and sample rationale. Optional domain diagnostics, such as checking gaps by workflow length, are reported separately. If scoring is invalid, withhold u2 until comparable scores are available.
 
 Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Limit this point estimate to the chosen panel. Keep u1 independent.
 
