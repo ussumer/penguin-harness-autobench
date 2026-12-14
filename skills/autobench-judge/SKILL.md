@@ -8,7 +8,7 @@ version: 2026.12.14.1
 
 ## Standalone request — `adr_audit`
 
-For a benchmark A/D/R request, follow [the ADR text protocol](references/adr-audit.md). Before V0, research and freeze the domain checks. Each fresh Judge reuses them, checks shared scoring before drawing tasks, then verifies individual cases and applies the fixed formula. Return the standalone report and stop. [Worked example and evidence](../../docs/adr-v5.md).
+For a benchmark A/D/R request, follow [the ADR text protocol](references/adr-audit.md). Before V0, research and freeze the domain checks. Each fresh Judge checks shared scoring before sampling (Layer 0), then reviews task validity, grader validity and applicable domain checks as peer dimensions on the same sample (Layer 1). Aggregate one verdict per task using the fixed formula. Return the standalone report and stop. [Worked example and evidence](../../docs/adr-v5.md).
 
 ## Standard AutoBench rounds
 
