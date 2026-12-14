@@ -4,11 +4,11 @@
 
 ## 1. Define the comparison
 
-Record the release, intended use, unique task IDs, population size N, unit of analysis and available evidence. Pick validity alone by default. If requested, report frontier separation independently. Keep this audit separate from the round's 50/50 score and frozen domain protocol.
+Record the release, intended use, unique task IDs, population size N, unit of analysis and available evidence. Run the requested probes (default A, full audit A/B/C). Report validity, frontier separation and learning gain independently. Keep this audit separate from the round's 50/50 score and frozen domain protocol.
 
 For independent measurement, seal published outcomes and known defect IDs until predictions are saved. When given only a published review, label the result **source replay**. Preserve the original denominator, selection and stopping rule. Never treat a targeted review, an early stop or unexamined tasks as a completed random sample. Report an external whole-benchmark verdict as attributed evidence. Do not invent item counts.
 
-Before V0 (or a one-off audit), agree on the sampling procedure, seed, budget and optional five-model panel. Keep discovery examples outside the evaluation pool. Freeze each release's pool before drawing tasks. Record any change of population across rounds.
+Before V0 (or a one-off audit), freeze each requested probe's design, budget and seed. Keep discovery examples outside the evaluation pool. Freeze each release's pool before drawing tasks. Record any change of population across rounds. When running C, reserve its holdout before exposing task content to the optimizer. A and B may independently inspect those IDs in isolated workspaces. Keep their reports, labels and traces away from the optimizer.
 
 ## 2. Auto Research · prepare the domain protocol once
 
@@ -63,11 +63,11 @@ Use R for any confirmed defect, otherwise D for any unresolved required check, o
 | First 30, N > 30 | r+d ≤ 1 | r ≥ 12 | Continue to min(60,N) |
 | Cumulative 60, N > 60 | r+d ≤ 5 | r ≥ 20 | D |
 
-Use the census row whenever m=N, including small pools. The sampled rows use the two-sided Clopper–Pearson lower bound for r and upper bound for r+d, α=0.025 per look. Compare unrounded endpoints to 20% as in the census row. A predeclared fixed-100 replication uses one look at min(100,N), α=0.05. Record the counts and decision even if exact endpoints are unavailable. With an empty pool report invalid input. With missing sampling provenance report counts and leave population validity unresolved.
+Use the census row whenever m=N, including small pools. The sampled rows use the two-sided Clopper–Pearson lower bound for r and upper bound for r+d, α=0.025 per look. Compare unrounded endpoints to 20% as in the census row. Record the counts and decision even if exact endpoints are unavailable. With an empty pool report invalid input. With missing sampling provenance report counts and leave population validity unresolved.
 
 Expand only on a sampled D, keeping the first batch and applying all Layer 1 dimensions to the additional items. Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
 
-### Probe B · research an independent separation study (u2, when requested)
+## 5. Probe B · research an independent separation study (u2)
 
 Before V0, use domain sources, task metadata and any separate pilot evidence to decide which five distinct frontier models to compare, what gap matters, and how many tasks to run. Explain the trade-off between coverage, precision and cost. Record the evidence or assumptions behind the chosen integer m (1 ≤ m ≤ N), allocation and budget of 5m answers. A budget ceiling alone does not establish precision. If fewer than five comparable answers fit, report pending evidence.
 
@@ -77,6 +77,26 @@ Each model answers the same m IDs once on a common [0,1] scale. Log the IDs and 
 
 Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Limit this point estimate to the chosen panel. Keep u1 independent.
 
-## 5. Return one readable report
+## 6. Probe C · measure paired learning gain (u3)
 
-Lead with release, use, u1 and optional u2. Show protocol version, Layer 0 evidence and L_sys, then the sample order or replay reference, m/r/d at each look, bounds, stopping reason and what could reverse the decision. For a global stop mark the sample as skipped. Include one applicable and one out-of-scope example per new rule. Keep private evidence in the Judge workspace. Compare against external reviews only after saving predictions, reporting both item and benchmark disagreements.
+**Design.** Auto Research chooses the initial agent, what may change (for example, a skill or a prompt), the optimization method, feedback, number of rounds and budget. Freeze the plan, the final checkpoint selection rule and the evaluation conditions before training. Record the untouched agent as M0. Use a C-specific seed to reserve n = ceil(N/5) tasks for private validation and the rest for training. Keep near-duplicates together to avoid leakage. If groups force rounding, report the actual split and resample independent groups together. Require a nonempty training set and at least two independent validation units.
+
+**Run.** Give a fresh optimizer only the training tasks and their feedback. Save M1 at the predeclared endpoint. With the same base model, tool access, grader, per-task budget and reset state, evaluate M0 and M1 separately on every held-out ID. Never select a checkpoint from validation results or feed them back into training. An external transfer study can be reported separately. No external benchmark is required.
+
+**Calculate.** Pair scores by ID, using the benchmark's native score normalized to [0,1]. For each validation task i compute d_i = s_i(after) − s_i(before). Report Δval = sum(d_i)/n. Resample n paired differences with replacement 2,000 times using a recorded bootstrap seed. Take the 2.5th and 97.5th percentiles of the resampled means, with linear interpolation, as [L,U]. For grouped samples draw the original number of groups with replacement and average all task differences in each draw. Never resample the two agents separately.
+
+| Unrounded 95% interval | C verdict for this agent and budget |
+|---|---|
+| L > 0 | A · positive held-out gain |
+| L ≤ 0 ≤ U | D · direction unresolved, including an endpoint at zero |
+| U < 0 | R · negative held-out gain |
+
+If the split leaked, units are insufficient, scores are incomparable, or any required pair is missing or duplicated, report pending evidence and identify the affected IDs privately. Do not impute zeros. The interval describes variation across held-out tasks for this optimization run. It does not measure variation across training seeds.
+
+## 7. Return one readable report
+
+Lead with release, intended use and one row per requested probe. Show the protocol version, evidence and what could reverse each decision. Mark unavailable evidence as pending, never as a measured D. Keep private material in the Judge workspace. Compare with external reviews only after saving predictions.
+
+- A: L_sys and witness, sample order or replay reference, m/r/d and bounds per look, stopping reason, plus an example and exception for each new rule. Mark sampling skipped on a global stop.
+- B: panel, sampling rationale, m/N, answer count, five means, h, l and S.
+- C: M0 and M1, optimization budget, split counts, independent units, seeds, paired mean gain and [L,U]. Share aggregates only. Limit the conclusion to this run and its held-out population.

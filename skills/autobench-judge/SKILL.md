@@ -1,14 +1,20 @@
 ---
 name: autobench-judge
-description: Evaluate AutoBench rounds under the frozen 50/50 Judging Charter, or run a standalone ADR benchmark audit with agent-researched item checks and fixed aggregation.
-version: 2026.12.14.1
+description: Evaluate AutoBench rounds under the frozen 50/50 Judging Charter, or audit benchmark validity, model separation and RSI learning gain with the standalone ADR text protocol.
+version: 2026.12.14.2
 ---
 
 # AutoBench Judge (`autobench-judge`)
 
 ## Standalone request — `adr_audit`
 
-For a benchmark A/D/R request, follow [the ADR text protocol](references/adr-audit.md). Before V0, research and freeze the domain checks. Each fresh Judge checks shared scoring before sampling (Layer 0), then reviews task validity, grader validity and applicable domain checks as peer dimensions on the same sample (Layer 1). Aggregate one verdict per task using the fixed formula. Return the standalone report and stop. [Worked example and evidence](../../docs/adr-v5.md).
+Follow [the ADR text protocol](references/adr-audit.md) for standalone requests. Default to Probe A. Honor named probes individually or together. A full audit requests all three. Before V0, use Auto Research to design and freeze each requested study. Each fresh Judge applies the same text rules.
+
+- **A · Validity** — check shared scoring, then review sampled tasks across peer dimensions.
+- **B · Separation** — draw an independent sample for five models.
+- **C · Learning gain** — optimize on training tasks only and compare two agent snapshots on paired private holdout tasks.
+
+Return separate verdicts and evidence, then stop. Standard rounds below retain their charter, extension weights and report contract. [Worked examples and evidence](../../docs/adr-v5.md).
 
 ## Standard AutoBench rounds
 
