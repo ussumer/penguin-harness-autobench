@@ -1,5 +1,7 @@
 # `@penguinharness/autobench`
 
+For a standalone benchmark audit, ask `autobench-judge` for `adr_audit` with a task set and intended use. [How the Judge discovers checks and reaches A/D/R · 中文](docs/adr-v5.md)
+
 **AutoBench** is a native **PenguinHarness** Skill plugin for **automated Harbor 1.0 benchmark synthesis, self-contained multi-ruler evaluation, and external-knowledge-driven pipeline evolution**.
 
 Instead of hardcoding brittle domain recipes, rigid input enums, bare-bones V0 rough drafts, or restrictive `pre_tool_use` regex hooks, AutoBench enforces clean **OS-level Docker & Harbor container isolation** orchestrated by `Super Agent`: users freely supply whatever inputs they want (agent/harness traces, Hugging Face Daily Papers, existing benchmarks, code repositories, docs, or mixed sources); right from **`V0`**, `Meta Agent` combines our core pipeline process (`00..05*.md`), [`AutoBench-Knowledge-Base`](https://github.com/Prism-Shadow/AutoBench-Knowledge-Base), and live Web / recent benchmark papers to design a **high-standard synthesis pipeline** (including mandatory **Independent Review** and **Real Empirical Docker/Harbor Calibration**) and then **steps back** so clean Pipeline Workers execute end-to-end; in `V1 → Vt`, `Meta Agent` reads **Judge's full results AND full synthesized-benchmark Judge traces** plus KB/Web to upgrade the pipeline further and again steps back for clean execution.
