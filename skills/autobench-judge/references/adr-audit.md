@@ -67,7 +67,9 @@ Use the census row whenever m=N, including small pools. The sampled rows use the
 
 Expand only on a sampled D, keeping the first batch and applying all Layer 1 dimensions to the additional items. Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
 
-**Separation (u2), when requested.** Freeze five distinct models before sampling. Each answers the same sampled tasks once on a common [0,1] scale. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Report m and N and limit this point estimate to the chosen panel. Keep u1 independent.
+**Probe B · separation (u2), when requested.** Freeze five distinct models before sampling. Reuse the final Probe A sample including D and R items. Each model answers each ID once on a common [0,1] scale. Use m = min(30,N) at the first look or min(60,N) cumulatively after expansion. Fixed-100 replication uses min(100,N). If Layer 0 stopped A before sampling, use the first scheduled batch when the frozen pool and comparable scores are available. Otherwise report pending evidence.
+
+Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Limit this point estimate to the chosen panel. Keep u1 independent.
 
 ## 5. Return one readable report
 

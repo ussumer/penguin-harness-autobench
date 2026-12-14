@@ -10,11 +10,12 @@
 
 ```mermaid
 flowchart TD
-  A[Auto Research 制定并冻结规则] -->|Layer 0 快检全局计分| C[随机抽样]
+  A[Auto Research 制定并冻结规则] -->|Layer 0 快检全局计分| C["首轮随机抽 30 题<br/>不足 30 题则全审"]
   subgraph L1["Layer 1 · 单题审查"]
-    C --> T[题目有效性]
-    C --> G[评分器有效性]
-    C --> X[领域扩展项]
+    C --> J[审查本批新题]
+    J --> T[题目有效性]
+    J --> G[评分器有效性]
+    J --> X[领域扩展项]
     T --> I["每题只计一次 · A / D / R"]
     G --> I
     X --> I
@@ -22,9 +23,12 @@ flowchart TD
   subgraph ADR["整榜 ADR · 固定公式"]
     I --> E["缺陷率区间<br/>全审 [r/N, (r+d)/N] · 抽审用 CP 区间"]
     E --> P["A 接受 · 上界低于 20%"]
-    E --> Q["D 存疑 · 区间跨过 20%"]
+    E --> Q["其余情况 · 暂判 D"]
     E --> R["R 拒收 · 下界 ≥ 20%"]
   end
+  Q -->|首轮且还有未审题| B["沿原顺序补到累计 60 题<br/>不足 60 题则补完全部"]
+  B -->|合并两批重算| J
+  Q -->|已全审或已补样| F["D 存疑"]
   style L1 fill:#eff6ff,stroke:#6094ce,color:#17365d
   style ADR fill:#f8fafc,stroke:#64748b,color:#1e293b
   style P fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -82,9 +86,39 @@ Agent 读任务说明、领域资料和 Judge KB，找出常规检查会漏掉�
 
 20% 参考 [Epoch 的评分缺陷门槛](https://epoch.ai/benchmarks/gpqa-diamond/review)。我们在等权题池上统计受影响题数。部分给分时，一题的一项检查出错可能只占很少分值，须另外核算受影响分数。只有覆盖整个评分协议且可复现的系统错误，才允许直接拒收。
 
-抽审先取 30 题，存疑再沿同一随机顺序补到 60 题。全审直接算比例，抽审用置信区间留出抽样误差。[协议第 4 节](../skills/autobench-judge/references/adr-audit.md#4-aggregate-with-the-fixed-outer-rule)列出了直接按题数判断的表格。
+在题池大于 60 题时，首轮 30 题中若 r+d ≤ 1 则 A，若 r ≥ 12 则 R，其余补样。累计 60 题后，若 r+d ≤ 5 则 A，若 r ≥ 20 则 R，其余 D。只要已全审，就直接按全审比例判断。[完整抽样规则](../skills/autobench-judge/references/adr-audit.md#4-aggregate-with-the-fixed-outer-rule)
 
-需要比较前沿模型时，再单列**区分度 u2**。五个预先指定的模型答同一批题，按[饱和度研究](https://arxiv.org/html/2602.16763v1)计算指数 S。S 小于 0.30 判 A，达到 0.90 判 R，居中判 D。一个判分准确的榜也可能已无法区分头部模型。两项结论分别报告。
+## Probe B 要跑多少题，怎样判断区分度？
+
+**抽样前选定五个模型，复用 Probe A 最终抽到的全部题号。** 每个模型每题独立作答一次，包括 A 中判为 D 或 R 的题。两项评测共享题单，分别报告结论。
+
+```mermaid
+flowchart TD
+  M["抽样前固定 5 个模型"] --> C["沿用 Probe A 的最终题单"]
+  C --> A["首轮抽满 30 题即结束<br/>5 × 30 = 150 次"]
+  C --> B["补样至累计 60 题<br/>5 × 60 = 300 次"]
+  C --> N["题池不足时全审<br/>5 × N 次"]
+  A --> H["计算五个模型均分，取最高 h 和最低 l"]
+  B --> H
+  N --> H
+  H --> S["用 h、l 和全榜题数 N 计算饱和指数 S"]
+  S --> P["A · S 低于 0.30"]
+  S --> Q["D · 0.30 ≤ S ＜ 0.90"]
+  S --> R["R · S ≥ 0.90"]
+  style P fill:#dcfce7,stroke:#16a34a,color:#14532d
+  style Q fill:#fef3c7,stroke:#d97706,color:#7f1d1d
+  style R fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+```
+
+例如全榜 45 题，首轮可定案时每个模型答 30 题，共 150 次。首轮存疑就补 15 题，五个模型累计作答 225 次。这里统计模型作答数，单次作答可能包含多轮工具调用。
+
+每个模型在实际抽到的 m 题上取均分。按[饱和度研究](https://arxiv.org/html/2602.16763v1)的公式计算点估计，规模项使用全榜 N：
+
+$$
+S=\exp\left(-\frac{(h-l)^2\sqrt{N}}{h(1-h)+l(1-l)}\right)
+$$
+
+均分相同时取 S=1，最高为 1 且最低为 0 时取 S=0。若 Layer 0 提前结束且仍要求评估 B，有冻结题池时使用首批题号，缺少题池或可比成绩时标为待补证据。
 
 ## 第一份清单从哪里来？
 
