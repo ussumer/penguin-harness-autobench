@@ -24,6 +24,8 @@ Save the shared controls, conditional item checks and sampling plan as a version
 
 ## 3. Probe A · run for each release
 
+**Auto Research chooses the sample sizes.** Before seeing audit outcomes, freeze the first count m₁ and cumulative cap m₂ (1 ≤ m₁ ≤ m₂ ≤ N), or a deterministic rule for varying N. Justify both using pool size, cost per review, budget and expected precision near 20%. Show what even a clean sample could establish. Use m₁ = m₂ for one look and m₁ = m₂ = N for a census. Freeze a seed for one uniformly random permutation. Never resize after seeing labels.
+
 ### Layer 0 · check the shared scoring path before sampling
 
 Trace a known outcome through the shared grader and aggregation. Check units, denominator and whether improving an outcome can reduce its score contrary to the contract. For standard Harbor tasks verify the common harness and aggregation once. Inspect task-specific tests in Layer 1. For a custom benchmark follow its own scoring path.
@@ -57,15 +59,14 @@ Use R for any confirmed defect, otherwise D for any unresolved required check, o
 
 **Validity (u1)** measures the share of affected equal-weight tasks. Count confirmed R as r and unresolved D as d among m reviewed tasks. Keep unresolved items in m. For unequal weights or partial credit, identify the result as an item-level audit only. Do not equate it with official score loss. If a score-weighted conclusion is required and affected weights are unknown, report D for that use.
 
-| Review | A | R | Otherwise |
-|---|---|---|---|
-| Full census | (r+d)/N < 20% | r/N ≥ 20% | D |
-| First 30, N > 30 | r+d ≤ 1 | r ≥ 12 | Continue to min(60,N) |
-| Cumulative 60, N > 60 | r+d ≤ 5 | r ≥ 20 | D |
+At each planned look compute [L,U] from the cumulative m, r and d.
 
-Use the census row whenever m=N, including small pools. The sampled rows use the two-sided Clopper–Pearson lower bound for r and upper bound for r+d, α=0.025 per look. Compare unrounded endpoints to 20% as in the census row. Record the counts and decision even if exact endpoints are unavailable. With an empty pool report invalid input. With missing sampling provenance report counts and leave population validity unresolved.
+- If m = N, use [r/N, (r+d)/N].
+- If m < N, use the two-sided Clopper–Pearson lower endpoint for r successes in m and upper endpoint for r+d successes in m, with α = 0.025 per look. Use the same α for a single look. If bounds cannot be computed, report counts and leave the sampled verdict pending.
 
-Expand only on a sampled D, keeping the first batch and applying all Layer 1 dimensions to the additional items. Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
+Compare unrounded bounds. U < 20% gives A, L ≥ 20% gives R, otherwise D. Stop on A or R. Only on a first D with m₁ < m₂, review the next m₂ − m₁ IDs across all Layer 1 dimensions and recompute once on the combined sample. Keep D if still unresolved. An empty pool is invalid. Without sampling provenance, report counts and leave population validity unresolved.
+
+Apply the Layer 0 concern cap after this decision. Never transfer an ADR rejection into a zero on another dimension of the standard 50/50 Judge.
 
 ## 5. Probe B · research an independent separation study (u2)
 
@@ -97,6 +98,6 @@ If the split leaked, units are insufficient, scores are incomparable, or any req
 
 Lead with release, intended use and one row per requested probe. Show the protocol version, evidence and what could reverse each decision. Mark unavailable evidence as pending, never as a measured D. Keep private material in the Judge workspace. Compare with external reviews only after saving predictions.
 
-- A: L_sys and witness, sample order or replay reference, m/r/d and bounds per look, stopping reason, plus an example and exception for each new rule. Mark sampling skipped on a global stop.
+- A: planned m₁ and m₂ with rationale, L_sys and witness, sample order or replay reference, m/r/d and bounds per look, stopping reason, plus an example and exception for each new rule. Mark sampling skipped on a global stop.
 - B: panel, sampling rationale, m/N, answer count, five means, h, l and S.
 - C: M0 and M1, optimization budget, split counts, independent units, seeds, paired mean gain and [L,U]. Share aggregates only. Limit the conclusion to this run and its held-out population.

@@ -6,7 +6,7 @@
 
 | 用途 | Auto Research 决定什么 | 固定判据 |
 |---|---|---|
-| [A · 评得准吗？](#probe-a) | 领域检查和验证办法 | 缺陷率区间与 20% 比较 |
+| [A · 评得准吗？](#probe-a) | 领域检查、验证办法、首抽题数和累计上限 | 缺陷率区间与 20% 比较 |
 | [B · 分得开吗？](#probe-b) | 五个模型、抽样数量和抽法 | 饱和指数与 0.30、0.90 比较 |
 | [C · 练了有用吗？](#probe-c) | 优化对象、策略、轮数和预算 | 留出集平均增益的 95% 区间与 0 比较 |
 
@@ -24,7 +24,7 @@
 
 ```mermaid
 flowchart TD
-  A[Auto Research 制定并冻结规则] -->|Layer 0 快检全局计分| C["首轮随机抽 30 题<br/>不足 30 题则全审"]
+  A["Auto Research 冻结规则、首抽 m₁ 和累计上限 m₂"] -->|Layer 0 快检全局计分| C["随机抽 m₁ 题"]
   subgraph L1["Layer 1 · 单题审查"]
     C --> J[审查本批新题]
     J --> T[题目有效性]
@@ -40,9 +40,9 @@ flowchart TD
     E --> Q["其余情况 · 暂判 D"]
     E --> R["R 拒收 · 下界 ≥ 20%"]
   end
-  Q -->|首轮且还有未审题| B["沿原顺序补到累计 60 题<br/>不足 60 题则补完全部"]
+  Q -->|首轮且未达上限| B["沿原顺序补至累计 m₂ 题"]
   B -->|合并两批重算| J
-  Q -->|已全审或已补样| F["D 存疑"]
+  Q -->|已达上限| F["D 存疑"]
   style L1 fill:#eff6ff,stroke:#6094ce,color:#17365d
   style ADR fill:#f8fafc,stroke:#64748b,color:#1e293b
   style P fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -50,7 +50,7 @@ flowchart TD
   style R fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
 ```
 
-**r** 是确认缺陷题数，**d** 是未决题数，**N** 是全榜题数。首轮随机抽 30 题，若下界低于 20% 且上界达到或超过 20%，沿同一顺序补至 60 题再判。题池不足时全审。
+**抽多少题由 Auto Research 决定。** Agent 根据全榜题数 N、单题核验成本、预算和 20% 附近需要的精度，在看结果前写明首抽 m₁、累计上限 m₂ 和随机种子。满足 1 ≤ m₁ ≤ m₂ ≤ N。首轮判 D 才沿原随机顺序补抽 m₂ − m₁ 题，合并后再判一次。两者相等时只审一轮，都等于 N 时全审。
 
 ### 评审前，Agent 给这个领域补什么规则？
 
@@ -94,7 +94,7 @@ Agent 读任务说明、领域资料和 Judge KB，找出常规检查会漏掉�
 
 20% 参考 [Epoch 的评分缺陷门槛](https://epoch.ai/benchmarks/gpqa-diamond/review)。我们在等权题池上统计受影响题数。部分给分时，一题的一项检查出错可能只占很少分值，须另外核算受影响分数。只有覆盖整个评分协议且可复现的系统错误，才允许直接拒收。
 
-在题池大于 60 题时，首轮 30 题中若 r+d ≤ 1 则 A，若 r ≥ 12 则 R，其余补样。累计 60 题后，若 r+d ≤ 5 则 A，若 r ≥ 20 则 R，其余 D。只要已全审，就直接按全审比例判断。[完整抽样规则](../skills/autobench-judge/references/adr-audit.md#4-aggregate-with-the-fixed-outer-rule)
+例如，500 题的榜每题核验需要 5 分钟，预算 400 分钟，最多审 80 题。若希望零疑点时首轮就能判 A，抽 15 题的上界仍有 25.3%，抽 40 题则降到 10.4%。Agent 可以选首抽 40、累计最多 80，把一半预算留给存疑情况。每次抽审按实际累计题数计算双侧 CP 区间（α = 0.025），全审直接用题数比例。[完整抽样规则](../skills/autobench-judge/references/adr-audit.md#4-aggregate-with-the-fixed-outer-rule)
 
 <a id="probe-b"></a>
 
@@ -209,7 +209,7 @@ $$
 
 [已有两榜试验](https://github.com/ussumer/penguin-harness-autobench/tree/252a052785ab958951f2dbc655dabeef4c04403d/test/pilot)固定种子 20261212，先保存测量结果，再打开外部报告核对。开发者事先知道公开结论，操作对照由人按抽中题目编写。
 
-| 题池 | 取证方式 | 30 题中的 R / D | 缺陷占比区间 | u1 |
+| 题池 | 取证方式 | 历史首抽 30 题中的 R / D | 缺陷占比区间 | u1 |
 |---|---|---:|---:|---|
 | GraphWalks，1,150 题 | 从边表重建图并求解，对照 [Epoch](https://epoch.ai/benchmarks/graphwalks/review) | 0 / 0 | 0–13.59% | A |
 | AutomationBench 公开版，600 题 | 在两个隔离容器中改变一个业务字段，对照 [BLE](https://benchmarks-last-exam.com/blog/automationbench-review/) | 14 / 16 | 26.19%–100% | R |
