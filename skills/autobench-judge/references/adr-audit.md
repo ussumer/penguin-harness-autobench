@@ -1,6 +1,6 @@
-# ADR v5 · Standalone benchmark audit
+# ADR · Standalone benchmark audit
 
-**Research the item checks. Freeze how items count.** Use the task statement, allowed inputs, observable outcome and actual scoring procedure in whatever form they arrive. A folder, a table, a transcript and an API trace are all acceptable. Write the audit in the user's language. No particular runner or journal format is required.
+**Research the item checks. Freeze how items count.** Use the task statement, allowed inputs, observable outcome and actual scoring procedure in whatever form they arrive. A folder, a table, a transcript and an API trace are all acceptable. Write the audit in the user's language.
 
 ## 1. Define the comparison
 
@@ -76,7 +76,7 @@ Freeze the panel, common execution conditions, sample-size rule, sampling design
 
 Each model answers the same m IDs once on a common [0,1] scale. Log the IDs and sample rationale. Optional domain diagnostics, such as checking gaps by workflow length, are reported separately. If scoring is invalid, withhold u2 until comparable scores are available.
 
-Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Limit this point estimate to the chosen panel. Keep u1 independent.
+Report m, N and 5m answers. Compute each model mean over m identical IDs. With highest and lowest model means h and l, compute S = exp(−(h−l)² √N / (h(1−h)+l(1−l))). Equal means give 1. Opposite endpoints 1 and 0 give 0. S < 0.30 gives A, S ≥ 0.90 gives R, otherwise D. Missing scores or models mean pending evidence. Report all five means and each leading model’s distance from the maximum possible score. Limit this point estimate to the chosen panel. A wide range can coexist with several near-perfect scores. The index alone cannot establish statistical significance or rule out a ceiling effect. Keep u1 independent.
 
 ## 6. Probe C · measure paired learning gain (u3)
 

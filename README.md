@@ -1,6 +1,6 @@
 # `@penguinharness/autobench`
 
-For a standalone benchmark audit, give `autobench-judge` a task set and intended use. Request `adr_audit` for validity (A), or specify probes A/B/C for validity, frontier separation and learning gain. [Three questions, three verdicts · 中文](docs/adr-v5.md)
+For a standalone benchmark audit, give `autobench-judge` a task set and intended use. Request `adr_audit` for validity (A), or specify probes A/B/C for validity, frontier separation and learning gain. [Three questions, three verdicts · 中文](docs/adr-audit.md)
 
 **AutoBench** is a native **PenguinHarness** Skill plugin for **automated Harbor 1.0 benchmark synthesis, self-contained multi-ruler evaluation, and external-knowledge-driven pipeline evolution**.
 
@@ -97,7 +97,7 @@ penguin-harness-autobench/
 │   │                   03-write-instruction, 04-rubric-verifier, 05-review-calibrate}.md
 │   ├── autobench-judge/                     # Pure text-rule Judge (Judging Charter + Auto Research Domain Protocol)
 │   │   ├── SKILL.md
-│   │   └── references/{judging-charter, domain-research}.md
+│   │   └── references/{judging-charter, domain-research, adr-audit}.md
 │   └── autobench-meta/                      # Meta Agent + KB query protocol + evolution policy
 │       ├── SKILL.md
 │       └── references/{kb-query-protocol.md, evolution-policy.md}

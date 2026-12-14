@@ -14,7 +14,7 @@ Follow [the ADR text protocol](references/adr-audit.md) for standalone requests.
 - **B · Separation** — draw an independent sample for five models.
 - **C · Learning gain** — optimize on training tasks only and compare two agent snapshots on paired private holdout tasks.
 
-Return separate verdicts and evidence, then stop. Standard rounds below retain their charter, extension weights and report contract. [Worked examples and evidence](../../docs/adr-v5.md).
+Return separate verdicts and evidence, then stop. Standard rounds below retain their charter, extension weights and report contract. [Worked examples and evidence](../../docs/adr-audit.md).
 
 ## Standard AutoBench rounds
 
